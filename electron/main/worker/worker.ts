@@ -82,7 +82,31 @@ async function start(modbusTCPClient: ModbusTCPClient) {
       await readData(modbusTCPClient, "cluster_summary");
       await readData(modbusTCPClient, "pack_summary", bmuConfig);
       await readData(modbusTCPClient, "power_off_data");
-      await readData(modbusTCPClient, "dido");
+      await readData(modbusTCPClient, "dido", bmuConfig);
+      if (modbusTCPClient.client_data.alarmSummary.cellOV.flag === 1) {
+        await readData(modbusTCPClient, "cell_OV", bmuConfig);
+      }
+      if (modbusTCPClient.client_data.alarmSummary.cellUV.flag === 1) {
+        await readData(modbusTCPClient, "cell_UV", bmuConfig);
+      }
+      if (modbusTCPClient.client_data.alarmSummary.cellChrgOT.flag === 1) {
+        await readData(modbusTCPClient, "cell_ChrgOT", bmuConfig);
+      }
+      if (modbusTCPClient.client_data.alarmSummary.cellChrgUT.flag === 1) {
+        await readData(modbusTCPClient, "cell_ChrgUT", bmuConfig);
+      }
+      if (modbusTCPClient.client_data.alarmSummary.cellDisChrgOT.flag === 1) {
+        await readData(modbusTCPClient, "cell_DisChrgOT", bmuConfig);
+      }
+      if (modbusTCPClient.client_data.alarmSummary.cellDisChrgUT.flag === 1) {
+        await readData(modbusTCPClient, "cell_DisChrgUT", bmuConfig);
+      }
+      if (modbusTCPClient.client_data.alarmSummary.cellSOCH.flag === 1) {
+        await readData(modbusTCPClient, "cell_SOCH", bmuConfig);
+      }
+      if (modbusTCPClient.client_data.alarmSummary.cellSOCL.flag === 1) {
+        await readData(modbusTCPClient, "cell_SOCL", bmuConfig);
+      }
       // await readData(modbusTCPClient, "pcs_data");
       // await readData(modbusTCPClient, "cooler_data");
       // await readData(modbusTCPClient, "dehumidifier_data");

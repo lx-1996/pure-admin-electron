@@ -1,4 +1,8 @@
 ﻿import type * as table from "../types/dataPoint";
+import type {
+  AlarmInfoDetails,
+  ThisClientAlarmSummary
+} from "../client/clientClass";
 // import { writeLog } from "../logger";
 interface FieldsForParse {
   data_type?: table.DataType;
@@ -93,18 +97,14 @@ function parse_bitfield_value(
   data_bit_config: table.BitConfig[],
   fields: FieldsForParse
 ): table.BitParsedItem[] {
-  // console.log('data', data)
-  // console.log('data_bit_config', data_bit_config)
   const { data_res = 1, data_offset = 0 } = fields;
   const decimal_places = get_decimal_places(data_res);
-  const res = data_bit_config?.map(item => {
+  return data_bit_config.map(item => {
     let item_value = Array.isArray(data)
       ? (data[item.reg_idx] ?? 0)
       : (data ?? 0);
     let reg_value: number | string = item_value;
-    //console.log('item_value', item_value)
     const mask = 2 ** item.bit_length! - 1;
-    //console.log('mask', mask)
     const item_bit_value = (item_value >> item.bit_offset!) & mask;
     if (item.reg_type) {
       if (item.reg_type === "int16") {
@@ -112,32 +112,29 @@ function parse_bitfield_value(
       }
       reg_value = (item_value * data_res + data_offset).toFixed(decimal_places);
     }
+    // 仅保留需要的字段：bit_name/display_mode 供展示，reg_idx 供列表 key，
+    // alarm_class 供 getPackData 汇总告警详情
+    const base: table.BitParsedItem = {
+      reg_idx: item.reg_idx,
+      bit_name: item.bit_name,
+      display_mode: item.display_mode,
+      alarm_class: item.alarm_class,
+      bit_raw: item_bit_value,
+      bit_value: item_bit_value
+    };
     switch (item.bit_value_type) {
-      case "bit_value": {
-        return {
-          ...item,
-          bit_raw: item_bit_value,
-          bit_value: item_bit_value
-        };
-      }
       case "bit_mapping": {
         return {
-          ...item,
-          bit_raw: item_bit_value,
+          ...base,
           bit_value: item?.bit_mapping?.[item_bit_value] ?? null
         };
       }
       case "reg_value": {
-        return {
-          ...item,
-          bit_raw: item_bit_value,
-          bit_value: reg_value
-        };
+        return { ...base, bit_value: reg_value };
       }
       case "reg_value_hex": {
         return {
-          ...item,
-          bit_raw: item_bit_value,
+          ...base,
           bit_value: parse_hex_registers(
             data,
             item.reg_idx,
@@ -147,8 +144,7 @@ function parse_bitfield_value(
       }
       case "reg_value_ascii": {
         return {
-          ...item,
-          bit_raw: item_bit_value,
+          ...base,
           bit_value: parse_ascii(
             Array.isArray(data)
               ? data.slice(item.reg_idx, item.reg_idx + (item.reg_length ?? 1))
@@ -157,22 +153,14 @@ function parse_bitfield_value(
         };
       }
       case "reg_mapping": {
-        return {
-          ...item,
-          bit_raw: item_bit_value,
-          bit_value: item?.bit_mapping?.[item_value] ?? null
-        };
+        return { ...base, bit_value: item?.bit_mapping?.[item_value] ?? null };
       }
+      // "bit_value" 与未配置 bit_value_type 的情况：直接使用原始位值
       default: {
-        return {
-          ...item,
-          bit_raw: item_bit_value,
-          bit_value: item_bit_value
-        };
+        return base;
       }
     }
   });
-  return res;
 }
 function judge_data_type(
   data_type: table.DataType | undefined,
@@ -192,12 +180,22 @@ function judge_data_type(
   // 其余类型（hex/float/未配置 data_type 等）返回 undefined，
   // 由 parse_raw_data 的 default 分支原样返回 data_value
 }
-function parse_raw_data(build_data: table.Build_data[]) {
+function parse_raw_data(build_data: table.Build_data[]): table.Parsed_data[] {
   // 解析失败直接上抛，由调用方（readData）的 try/catch 统一记录错误，
   // 避免静默吞错后向渲染进程发送 undefined 数据
-  let parsed_data = [];
-  parsed_data = build_data.map(item => {
+  return build_data.map(item => {
     const { data_value, data_bit_config, ...rest } = item;
+    // 仅下发展示所需字段；data_address/data_min/data_max/data_res/data_offset 等仅解析用
+    const statics = {
+      id: item.id,
+      data_name: item.data_name,
+      data_type: item.data_type,
+      data_word_length: item.data_word_length,
+      data_unit: item.data_unit,
+      data_isHiden: item.data_isHiden,
+      data_class: item.data_class,
+      data_raw: item.data_value
+    };
     switch (judge_data_type(rest.data_type, data_bit_config)) {
       case "isUint16": {
         const data_parsed = parse_linear_uint16(
@@ -208,7 +206,7 @@ function parse_raw_data(build_data: table.Build_data[]) {
             data_offset: rest.data_offset
           }
         );
-        return { ...rest, data_parsed };
+        return { ...statics, data_parsed };
       }
       case "isUint32": {
         const data_parsed = parse_linear_uint32(
@@ -218,15 +216,15 @@ function parse_raw_data(build_data: table.Build_data[]) {
             data_offset: rest.data_offset
           }
         );
-        return { ...rest, data_parsed };
+        return { ...statics, data_parsed };
       }
       case "isASCII": {
         const data_parsed = parse_ascii(data_value);
-        return { ...rest, data_parsed };
+        return { ...statics, data_parsed };
       }
       case "isHEX": {
         const data_parsed = data_value.toString(16).padStart(4, "0");
-        return { ...rest, data_parsed };
+        return { ...statics, data_parsed };
       }
       case "isBitfield": {
         // judge_data_type 已保证 data_bit_config 非空，此处防御性再判
@@ -237,20 +235,30 @@ function parse_raw_data(build_data: table.Build_data[]) {
               data_offset: rest.data_offset
             })
           : [];
-        return { ...rest, data_parsed };
+        return { ...statics, data_parsed };
       }
       default: {
-        return { ...rest, data_parsed: data_value };
+        return { ...statics, data_parsed: data_value };
       }
     }
   });
-  return parsed_data;
 }
 import type { ThisClientBMUConfigData } from "../client/clientClass";
-function getCellData(
+/*
+  遍历所有cellIdx,索引
+[0,10],属于afe1,11,[slice(0,0).reduce,slice(0,1).reduce-1]  [0,10] 0
+[11,22]属于afe2,12,[slice(0,1).reduce,slice(0,2).reduce-1]  [0,11] 1
+[23,35]属于afe3,13,[slice(0,2).reduce,slice(0,3).reduce-1]  [0,12] 2
+[36,49]属于afe4,14,[slice(0,3).reduce,slice(0,4).reduce-1]  [0,13] 3
+[50,60]属于afe1,
+[61,72]属于afe2,
+[73,85]属于afe3,
+[86,99]属于afe4,
+  */
+function getBMUAFEIndex(
   bmu_config: ThisClientBMUConfigData,
-  data: table.Parsed_data[],
-  isTemp: boolean
+  isTemp: boolean,
+  sensorIndx: number[]
 ) {
   const {
     cell_config_perAFE,
@@ -260,7 +268,6 @@ function getCellData(
     bmu_total,
     afe_perBMU
   } = bmu_config;
-  const cellIdx = data.map(item => item?.id);
   const sensor_config_perAFE = isTemp ? temp_config_perAFE : cell_config_perAFE;
   const total_sensor_perBMU = isTemp ? total_temp_perBMU : total_cell_perBMU;
   const bmuIndex: Array<number> = [];
@@ -268,7 +275,7 @@ function getCellData(
   const sensorIndexInBMUs: Array<number> = [];
   const sensorIndexInBMU: Array<number> = [];
   const sensorIndexInAFE: Array<number> = [];
-  cellIdx.forEach(item => {
+  sensorIndx.forEach(item => {
     sensorIndexInBMUs.push(item);
     bmuIndex.push(Math.trunc((item - 1) / total_sensor_perBMU) + 1);
     sensorIndexInBMU.push(((item - 1) % total_sensor_perBMU) + 1);
@@ -301,6 +308,29 @@ function getCellData(
     }
     sensorIndexInAFE.push(...sensorIndexInAFEEachBMU);
   }
+  return {
+    bmuIndex,
+    afeIndex,
+    sensorIndexInBMUs,
+    sensorIndexInBMU,
+    sensorIndexInAFE,
+    sensor_config_perAFE
+  };
+}
+function getCellData(
+  bmu_config: ThisClientBMUConfigData,
+  data: table.Parsed_data[],
+  isTemp: boolean
+) {
+  const cellIdx = data.map(item => item?.id);
+  const {
+    bmuIndex,
+    afeIndex,
+    sensorIndexInBMUs,
+    sensorIndexInBMU,
+    sensorIndexInAFE,
+    sensor_config_perAFE
+  } = getBMUAFEIndex(bmu_config, isTemp, cellIdx);
   const parsedData = data.map((item, index) => {
     return {
       ...item,
@@ -334,24 +364,71 @@ function getCellData(
     maxCellsPerAFE: Math.max(...sensor_config_perAFE),
     time: Date.now()
   };
-  //writeLog("vlgt", data1);
-  //console.log(parsedData);
   return dataForSend;
-  /* 
-  遍历所有cellIdx,索引
-[0,10],属于afe1,11,[slice(0,0).reduce,slice(0,1).reduce-1]  [0,10] 0
-[11,22]属于afe2,12,[slice(0,1).reduce,slice(0,2).reduce-1]  [0,11] 1
-[23,35]属于afe3,13,[slice(0,2).reduce,slice(0,3).reduce-1]  [0,12] 2
-[36,49]属于afe4,14,[slice(0,3).reduce,slice(0,4).reduce-1]  [0,13] 3
-[50,60]属于afe1,
-[61,72]属于afe2,
-[73,85]属于afe3,
-[86,99]属于afe4,
-  */
+}
+/** 判定 data_parsed 是否为位解析数组（BitParsedItem[]） */
+function isBitParsedItemArray(
+  value: table.Parsed_data["data_parsed"]
+): value is table.BitParsedItem[] {
+  return (
+    Array.isArray(value) &&
+    (value as unknown[]).every(
+      item => typeof item === "object" && item !== null && "bit_value" in item
+    )
+  );
+}
+/**
+ * 常规故障一级状态 16 bit → 告警汇总字段映射
+ * 顺序与点表 data_bit_config（tableGenerate.ts dido.常规故障一级状态）一致
+ */
+const FIRST_LEVEL_ALARM_KEY_MAP: Record<string, keyof ThisClientAlarmSummary> =
+  {
+    单体过压: "cellOV",
+    单体欠压: "cellUV",
+    充电单体过温: "cellChrgOT",
+    充电单体欠温: "cellChrgUT",
+    放电单体过温: "cellDisChrgOT",
+    放电单体欠温: "cellDisChrgUT",
+    单体SOC过高: "cellSOCH",
+    单体SOC过低: "cellSOCL",
+    BMU过压: "bmuOV",
+    BMU欠压: "bmuUV",
+    BMU过温: "bmuOT",
+    BMU欠温: "bmuUT",
+    其他故障: "otherAlarm",
+    "BMU-1号动力接插件过温": "connectT1OT",
+    "BMU-2号动力接插件过温": "connectT2OT",
+    铜排过温: "copperOT"
+  };
+/** 告警等级映射：bit_raw 0=无 / 1=上线(severe) / 2=一般(normal) / 3=轻微(slight) */
+const FAULT_LEVEL_MAP: Record<number, AlarmInfoDetails["level"]> = {
+  0: "none",
+  1: "severe",
+  2: "normal",
+  3: "slight"
+};
+/**
+ * 告警位附加索引（不过滤无故障位，保留原数组全部项）：
+ * - bmu 类 → 追加 bmuIndex
+ * - afe 类 → 追加 afeIndex
+ * - cell 类 → 返回原始数据
+ * @param fallbackClass 位未标注 alarm_class 时按该类别处理（如铜排过温为 afe 类）
+ */
+function withAlarmIndex(
+  bit: table.BitParsedItem,
+  index: number,
+  fallbackClass?: "bmu" | "afe"
+): table.BitParsedItem & { bmuIndex?: number; afeIndex?: number } {
+  const alarmClass: table.BitConfig["alarm_class"] | undefined =
+    bit.alarm_class ?? fallbackClass;
+  if (alarmClass === "bmu") return { ...bit, bmuIndex: index + 1 };
+  if (alarmClass === "afe") return { ...bit, afeIndex: index + 1 };
+  return { ...bit };
 }
 function getPackData(
   bmu_config: ThisClientBMUConfigData,
-  data: table.Parsed_data[]
+  data: table.Parsed_data[],
+  alarmSumm: ThisClientAlarmSummary
 ) {
   const { bmu_total, afe_perBMU } = bmu_config;
   return data.map(item => {
@@ -370,7 +447,10 @@ function getPackData(
       case "BMU电路板温度":
       case "BMU-SOC":
       case "BMU产品编码":
-      case "BMU重启标志": {
+      case "BMU重启标志":
+      case "BMU-DI1输入状态":
+      case "BMU-DI2输入状态":
+      case "BMU-DI3输入状态": {
         if (item.data_parsed && Array.isArray(item.data_parsed)) {
           return {
             ...item,
@@ -386,15 +466,155 @@ function getPackData(
           };
         }
       }
+      case "常规故障一级状态": {
+        if (isBitParsedItemArray(item.data_parsed)) {
+          // 每轮全量清零，避免告警消除后 flag 残留
+          for (const key of Object.values(FIRST_LEVEL_ALARM_KEY_MAP)) {
+            alarmSumm[key].flag = 0;
+          }
+          for (const dataItem of item.data_parsed) {
+            const key = FIRST_LEVEL_ALARM_KEY_MAP[dataItem.bit_name ?? ""];
+            if (key) alarmSumm[key].flag = dataItem.bit_raw ? 1 : 0;
+          }
+        }
+        return { ...item };
+      }
+      case "单体过压":
+      case "单体欠压":
+      case "充电单体过温":
+      case "充电单体欠温":
+      case "放电单体过温":
+      case "放电单体欠温":
+      case "单体SOC过高":
+      case "单体SOC过低":
+      case "BMU过压":
+      case "BMU欠压":
+      case "BMU过温":
+      case "BMU欠温":
+      case "BMU-1号动力接插件过温":
+      case "BMU-2号动力接插件过温": {
+        const key = FIRST_LEVEL_ALARM_KEY_MAP[item.data_name];
+        if (isBitParsedItemArray(item.data_parsed)) {
+          const dataSlicedByBMUs = item.data_parsed.slice(0, bmu_total);
+          if (key) {
+            // 记录置位的 BMU 序号：bit_name 为 BMU1..BMUn，与下标一一对应
+            const faultBMUs: number[] = [];
+            const details: Array<AlarmInfoDetails | null> = [];
+            dataSlicedByBMUs.forEach((bit, index) => {
+              if (!bit.bit_raw) return;
+              faultBMUs.push(index + 1);
+              if (bit.alarm_class === "bmu") {
+                details.push({
+                  bmu: index + 1,
+                  name: item.data_name,
+                  raw: bit.bit_raw,
+                  level: FAULT_LEVEL_MAP[bit.bit_raw]
+                });
+              }
+            });
+            alarmSumm[key].whichBMUs = faultBMUs;
+            alarmSumm[key].details = details;
+          }
+          // 全量返回（不过滤无故障）：bmu 类附 bmuIndex，cell 类返回原始数据
+          return {
+            ...item,
+            data_parsed: dataSlicedByBMUs.map((bit, index) =>
+              withAlarmIndex(bit, index)
+            )
+          };
+        }
+      }
+      case "其他故障": {
+        const key = FIRST_LEVEL_ALARM_KEY_MAP[item.data_name];
+        if (isBitParsedItemArray(item.data_parsed)) {
+          if (key) {
+            // 记录置位的 BMU 序号：bit_name 为 BMU1..BMUn，与下标一一对应
+            const details: Array<AlarmInfoDetails | null> = [];
+            item.data_parsed.forEach(bit => {
+              if (!bit.bit_raw || !bit.bit_name) return;
+              details.push({
+                name: bit.bit_name,
+                raw: bit.bit_raw,
+                level: FAULT_LEVEL_MAP[bit.bit_raw]
+              });
+            });
+            alarmSumm[key].details = details;
+          }
+          return {
+            ...item,
+            data_parsed: item.data_parsed
+          };
+        }
+      }
+      case "铜排过温": {
+        const key = FIRST_LEVEL_ALARM_KEY_MAP[item.data_name];
+        if (isBitParsedItemArray(item.data_parsed)) {
+          const dataSlicedByAFEs = item.data_parsed.slice(
+            0,
+            afe_perBMU * bmu_total
+          );
+          if (key) {
+            // 记录置位的 BMU 序号：bit_name 为 BMU1..BMUn，与下标一一对应
+            const faultAFEs: number[] = [];
+            dataSlicedByAFEs.forEach((bit, index) => {
+              if (bit.bit_raw) faultAFEs.push(index + 1);
+            });
+            alarmSumm[key].whichAFEs = faultAFEs;
+          }
+          // 铜排过温为 afe 类告警：全量返回（不过滤无故障），附 afeIndex
+          return {
+            ...item,
+            data_parsed: dataSlicedByAFEs.map((bit, index) =>
+              withAlarmIndex(bit, index, "afe")
+            )
+          };
+        }
+      }
       default:
         return { ...item };
     }
   });
 }
-// function getSysData(data: table.Parsed_data[]) {}
-export {
-  parse_raw_data,
-  getCellData,
-  getPackData
-  //getSysData
+/** 单体告警位：在原始 BitParsedItem 上附加 BMU/AFE/单体索引 */
+type CellAlarmBit = table.BitParsedItem & {
+  bmuIndex: number;
+  afeIndex: number;
+  sensorIndexInBMUs: number;
+  sensorIndexInBMU: number;
+  sensorIndexInAFE: number;
 };
+function getCellAlarmData(
+  bmu_config: ThisClientBMUConfigData,
+  data: table.Parsed_data[],
+  isTemp: boolean
+) {
+  const target = data[0];
+  if (!target || !isBitParsedItemArray(target.data_parsed)) return data;
+
+  const cellIdx = target.data_parsed.map((_, index) => index + 1);
+  const {
+    bmuIndex,
+    afeIndex,
+    sensorIndexInBMUs,
+    sensorIndexInBMU,
+    sensorIndexInAFE
+  } = getBMUAFEIndex(bmu_config, isTemp, cellIdx);
+
+  // 索引依赖"绝对下标"，必须先按原数组下标附加索引，再过滤无故障项（bit_raw 为 0 即无故障）
+  const data_parsed: CellAlarmBit[] = [];
+  target.data_parsed.forEach((bit, index) => {
+    if (!bit.bit_raw) return;
+    data_parsed.push({
+      ...bit,
+      bmuIndex: bmuIndex[index],
+      afeIndex: afeIndex[index],
+      sensorIndexInBMUs: sensorIndexInBMUs[index],
+      sensorIndexInBMU: sensorIndexInBMU[index],
+      sensorIndexInAFE: sensorIndexInAFE[index]
+    });
+  });
+  target.data_parsed = data_parsed;
+
+  return data;
+}
+export { parse_raw_data, getCellData, getPackData, getCellAlarmData };

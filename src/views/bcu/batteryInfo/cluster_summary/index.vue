@@ -8,6 +8,12 @@
 
     <template v-else>
       <div class="flex flex-col gap-0.5">
+        <div class="mb-2.5 flex items-center gap-2">
+          <span class="h-3.5 w-1 rounded-sm bg-(--el-color-primary)" />
+          <h5 class="m-0 text-sm font-medium text-(--el-text-color-primary)">
+            簇信息
+          </h5>
+        </div>
         <section v-if="sysStatusData.length || bitData.length">
           <el-row :gutter="10" class="gap-y-0.5">
             <re-col

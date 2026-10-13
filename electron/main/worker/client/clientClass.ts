@@ -10,9 +10,41 @@ export interface ThisClientBMUConfigData {
   total_cell_num: number;
   total_temp_num: number;
 }
+export interface AlarmInfoDetails {
+  bmu?: number;
+  afe?: number;
+  sensor?: number;
+  name: string;
+  raw: number;
+  level: "severe" | "normal" | "slight" | "none";
+}
+export interface AlarmInfo {
+  flag: 1 | 0;
+  whichBMUs?: Array<number | null>;
+  whichAFEs?: Array<number | null>;
+  details?: Array<AlarmInfoDetails | null>;
+}
+export interface ThisClientAlarmSummary {
+  cellOV: AlarmInfo;
+  cellUV: AlarmInfo;
+  cellChrgOT: AlarmInfo;
+  cellChrgUT: AlarmInfo;
+  cellDisChrgOT: AlarmInfo;
+  cellDisChrgUT: AlarmInfo;
+  cellSOCH: AlarmInfo;
+  cellSOCL: AlarmInfo;
+  bmuOV: AlarmInfo;
+  bmuUV: AlarmInfo;
+  bmuOT: AlarmInfo;
+  bmuUT: AlarmInfo;
+  otherAlarm: AlarmInfo;
+  connectT1OT: AlarmInfo;
+  connectT2OT: AlarmInfo;
+  copperOT: AlarmInfo;
+}
 interface ThisClientData {
   bmu_config: ThisClientBMUConfigData;
-  other_config: Record<string, any>;
+  alarmSummary: ThisClientAlarmSummary;
 }
 export class ModbusTCPClient {
   public client: ModbusRTU;
@@ -65,7 +97,71 @@ export class ModbusTCPClient {
         total_cell_num: 384,
         total_temp_num: 192
       },
-      other_config: {}
+      alarmSummary: {
+        cellOV: {
+          flag: 0,
+          whichBMUs: []
+        },
+        cellUV: {
+          flag: 0,
+          whichBMUs: []
+        },
+        cellChrgOT: {
+          flag: 0,
+          whichBMUs: []
+        },
+        cellChrgUT: {
+          flag: 0,
+          whichBMUs: []
+        },
+        cellDisChrgOT: {
+          flag: 0,
+          whichBMUs: []
+        },
+        cellDisChrgUT: {
+          flag: 0,
+          whichBMUs: []
+        },
+        cellSOCH: {
+          flag: 0,
+          whichBMUs: []
+        },
+        cellSOCL: {
+          flag: 0,
+          whichBMUs: []
+        },
+        bmuOV: {
+          flag: 0,
+          whichBMUs: []
+        },
+        bmuUV: {
+          flag: 0,
+          whichBMUs: []
+        },
+        bmuOT: {
+          flag: 0,
+          whichBMUs: []
+        },
+        bmuUT: {
+          flag: 0,
+          whichBMUs: []
+        },
+        otherAlarm: {
+          flag: 0
+        },
+        connectT1OT: {
+          flag: 0,
+          whichBMUs: []
+        },
+        connectT2OT: {
+          flag: 0,
+          whichBMUs: []
+        },
+        copperOT: {
+          flag: 0,
+          whichAFEs: []
+        }
+      }
     };
   }
   /**

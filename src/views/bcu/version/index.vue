@@ -9,6 +9,12 @@
     <template v-else>
       <div class="flex flex-col gap-3">
         <section v-if="dataBCUVersion.length">
+          <div class="mb-2.5 flex items-center gap-2">
+            <span class="h-3.5 w-1 rounded-sm bg-(--el-color-primary)" />
+            <h5 class="m-0 text-sm font-medium text-(--el-text-color-primary)">
+              BCU版本信息
+            </h5>
+          </div>
           <el-row :gutter="10" class="gap-y-2.5">
             <re-col
               v-for="(item, index) in dataBCUVersion"
@@ -62,6 +68,12 @@
         </section>
 
         <section v-if="dataBMUVersion.length" class="flex flex-col gap-3">
+          <div class="mb-2.5 flex items-center gap-2">
+            <span class="h-3.5 w-1 rounded-sm bg-(--el-color-primary)" />
+            <h5 class="m-0 text-sm font-medium text-(--el-text-color-primary)">
+              BMU版本信息
+            </h5>
+          </div>
           <div
             v-for="(item, i) in dataBMUVersion"
             :key="`bmu-${item.data_name ?? i}`"

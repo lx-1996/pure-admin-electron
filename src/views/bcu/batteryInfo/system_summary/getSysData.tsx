@@ -4,10 +4,7 @@ import { useIpcListener } from "@/utils/useIpcListener";
 interface Item {
   id: number;
   data_name: string;
-  data_address: number;
   data_type: string;
-  data_res: number;
-  data_offset: number;
   data_word_length: number;
   data_unit: string;
   data_isHiden: boolean;

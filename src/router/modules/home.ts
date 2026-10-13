@@ -36,6 +36,22 @@ export default {
       meta: {
         title: "DIDO"
       }
+    },
+    {
+      path: "/page4",
+      name: "Page4",
+      component: () => import("@/views/bcu/alarmSumm/index.vue"),
+      meta: {
+        title: "故障汇总"
+      }
+    },
+    {
+      path: "/page5",
+      name: "Page5",
+      component: () => import("@/views/bcu/realtimeAlarm/index.vue"),
+      meta: {
+        title: "实时告警"
+      }
     }
   ]
 } satisfies RouteConfigsTable;

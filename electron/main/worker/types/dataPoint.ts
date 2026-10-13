@@ -22,7 +22,15 @@ export type ClassType =
   | "cooler_data"
   | "dehumidifier_data"
   | "firefighting_data"
-  | "dido";
+  | "dido"
+  | "cell_OV"
+  | "cell_UV"
+  | "cell_ChrgOT"
+  | "cell_ChrgUT"
+  | "cell_DisChrgOT"
+  | "cell_DisChrgUT"
+  | "cell_SOCH"
+  | "cell_SOCL";
 /** 寄存器数据类型 */
 export type DataType =
   | "uint16"
@@ -69,6 +77,9 @@ export interface BitConfig {
   bit_value_type?: BIT_VALUE_TYPE;
   reg_type?: "uint16" | "int16" | "uint32" | "float";
   bit_mapping?: Record<number, string>;
+  display_mode?: "nameHighLightWithBitRaw" | "mappingValue";
+  alarm_level?: 1 | 2 | 3;
+  alarm_class?: "cluster" | "bmu" | "afe" | "cell";
 }
 /** 单类点表（列式结构） */
 export interface PointTable {
@@ -112,9 +123,25 @@ export interface ClassTable {
   /** 该参数占用的寄存器数；缺省按 DATA_WORD_LENGTH 依据 data_type 推导 */
   data_bit_config?: BitConfig[];
 }
+/** 下发给渲染进程的位解析项：仅保留展示所需字段，解析用字段不外发 */
 export interface BitParsedItem {
+  /** 位名称：展示 / tooltip */
   bit_name?: string;
+  /** 原始位值：置位 / 高亮判断 */
+  bit_raw?: number;
+  /** 展示值：映射文案 / 数值 / 文本 */
   bit_value: string | number | null;
+  /** 展示模式：渲染进程据此决定展示方式 */
+  display_mode?: BitConfig["display_mode"];
+  /** 寄存器索引：作为列表 key */
+  reg_idx?: number;
+  alarm_level?: 1 | 2 | 3;
+  alarm_class?: "cluster" | "bmu" | "afe" | "cell";
+  /**
+   * 告警发生时间（毫秒时间戳）：子进程解析到该告警置位的时间。
+   * 同一告警持续期间保持首次时间不变，告警消除后重新计时
+   */
+  occurred_at?: number;
 }
 export interface Build_data {
   id: number;
@@ -134,7 +161,21 @@ export interface Build_data {
   data_isHiden?: boolean;
   data_class?: string;
 }
-export type Parsed_data = Omit<Build_data, "data_value"> & {
+/**
+ * 下发给渲染进程的点表数据：仅保留展示所需字段。
+ * data_value / data_address / data_min / data_max / data_res / data_offset / data_bit_config
+ * 仅用于主进程解析，不外发（data_bit_config 的必要部分已进入 data_parsed 的每个位元素）。
+ */
+export type Parsed_data = Pick<
+  Build_data,
+  | "id"
+  | "data_name"
+  | "data_type"
+  | "data_word_length"
+  | "data_unit"
+  | "data_isHiden"
+  | "data_class"
+> & {
   data_parsed: string | string[] | number | number[] | BitParsedItem[];
 };
 /** 不规则点表属性列：点表列式结构去掉 id/data_address 后的部分（系统/簇/包汇总类专用） */

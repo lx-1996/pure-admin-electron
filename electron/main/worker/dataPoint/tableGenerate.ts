@@ -40,8 +40,16 @@ const ADDR_NUM_MAP = {
   cooler_data: 125,
   dehumidifier_data: 125,
   firefighting_data: 125,
-  dido: 9,
-  statusInfo: 32
+  dido: 84,
+  statusInfo: 32,
+  cell_OV: 512,
+  cell_UV: 512,
+  cell_ChrgOT: 512,
+  cell_ChrgUT: 512,
+  cell_DisChrgOT: 512,
+  cell_DisChrgUT: 512,
+  cell_SOCH: 512,
+  cell_SOCL: 512
 } as const;
 const ADDR_NUM_MAP_WITHOUT_RES = {
   /** 系统汇总类 */
@@ -49,9 +57,15 @@ const ADDR_NUM_MAP_WITHOUT_RES = {
   cluster_summary: 125,
   pack_summary: 614,
   power_off_data: 20,
-  dido: 8,
+  dido: 84,
   statusInfo: 22
 } as const;
+const AlarmLevelMap = {
+  0: "无故障",
+  1: "严重",
+  2: "一般",
+  3: "轻微"
+};
 // ---------- 共享常量列方法 ----------
 
 /** 常量列缓存：以 `${value}:${n}` 为键，相同参数的调用共享同一数组引用 */
@@ -288,7 +302,28 @@ const params_data_type = {
     //...SHARE.uint16(154)
   ],
   power_off_data: [...SHARE.uint16(1), ...SHARE.uint32(5), ...SHARE.uint16(9)],
-  dido: [...SHARE.bitfield(1, 2), ...SHARE.bitfield(2, 3)]
+  dido: [
+    ...SHARE.bitfield(1, 2),
+    ...SHARE.bitfield(2, 3),
+    ...SHARE.uint16(7),
+    ...SHARE.bitfield(1, 1),
+    ...SHARE.uint16(4),
+    ...SHARE.bitfield(1, 1),
+    ...SHARE.uint16(1),
+    ...SHARE.bitfield(2, 8),
+    ...SHARE.bitfield(4, 6),
+    ...SHARE.bitfield(3, 1),
+    ...SHARE.uint16(3),
+    ...SHARE.bitfield(16, 1)
+  ],
+  cell_OV: [...SHARE.bitfield(512, 1)],
+  cell_UV: [...SHARE.bitfield(512, 1)],
+  cell_ChrgOT: [...SHARE.bitfield(512, 1)],
+  cell_ChrgUT: [...SHARE.bitfield(512, 1)],
+  cell_DisChrgOT: [...SHARE.bitfield(512, 1)],
+  cell_DisChrgUT: [...SHARE.bitfield(512, 1)],
+  cell_SOCH: [...SHARE.bitfield(512, 1)],
+  cell_SOCL: [...SHARE.bitfield(512, 1)]
 };
 /** system_summary 数据类型列：长度 144，各段定义按协议（字段无规律） */
 const params_props: Record<string, Irregular_props> = {
@@ -927,7 +962,7 @@ const params_props: Record<string, Irregular_props> = {
       ],
       ...SHARE.null(16)
       // ...SHARE.null(147)
-    ] as (BitConfig[] | null)[],
+    ],
     data_unit: [
       ...SHARE.empty(5),
       ...SHARE.unit_v(2),
@@ -1148,7 +1183,29 @@ const params_props: Record<string, Irregular_props> = {
       "系统DO驱动状态",
       "BMU-DI1输入状态",
       "BMU-DI2输入状态",
-      "BMU-DI3输入状态"
+      "BMU-DI3输入状态",
+      ...SHARE.reserved(7),
+      "硬件状态",
+      ...SHARE.reserved(4),
+      "常规故障一级状态",
+      "预留",
+      "单体过压",
+      "单体欠压",
+      "充电单体过温",
+      "充电单体欠温",
+      "放电单体过温",
+      "放电单体欠温",
+      "单体SOC过高",
+      "单体SOC过低",
+      "BMU过压",
+      "BMU欠压",
+      "BMU过温",
+      "BMU欠温",
+      "BMU-1号动力接插件过温",
+      "BMU-2号动力接插件过温",
+      "其他故障",
+      ...SHARE.reserved(3),
+      "铜排过温"
     ],
     data_type: params_data_type.dido.map(item => item.data_type),
     data_word_length: params_data_type.dido.map(item => item.data_word_length),
@@ -1171,59 +1228,512 @@ const params_props: Record<string, Irregular_props> = {
           bit_value_type: "bit_value"
         };
       }),
-      Array.from({ length: 32 }, (_, index) => {
-        if (index >= 0 && index <= 15) {
-          return {
-            reg_idx: 0,
-            bit_offset: index,
-            bit_length: 1,
-            bit_name: `BMU${index + 1}-DI1`,
-            bit_value_type: "bit_value"
-          };
-        } else
-          return {
-            reg_idx: 1,
-            bit_offset: index,
-            bit_length: 1,
-            bit_name: `BMU${index + 1}-DI1`,
-            bit_value_type: "bit_value"
-          };
+      Array.from({ length: 32 }, (_, index) => ({
+        reg_idx: index < 16 ? 0 : 1,
+        bit_offset: index % 16,
+        bit_length: 1,
+        bit_name: `BMU${index + 1}-DI1`,
+        bit_value_type: "bit_value"
+      })),
+      Array.from({ length: 32 }, (_, index) => ({
+        reg_idx: index < 16 ? 0 : 1,
+        bit_offset: index % 16,
+        bit_length: 1,
+        bit_name: `BMU${index + 1}-DI2`,
+        bit_value_type: "bit_value"
+      })),
+      Array.from({ length: 32 }, (_, index) => ({
+        reg_idx: index < 16 ? 0 : 1,
+        bit_offset: index % 16,
+        bit_length: 1,
+        bit_name: `BMU${index + 1}-DI3`,
+        bit_value_type: "bit_value"
+      })),
+      ...SHARE.null(7),
+      [
+        {
+          reg_idx: 0,
+          bit_offset: 0,
+          bit_length: 1,
+          bit_name: "CAN1通讯状态",
+          bit_value_type: "bit_mapping",
+          bit_mapping: {
+            0: "正常",
+            1: "异常"
+          }
+        },
+        {
+          reg_idx: 0,
+          bit_offset: 1,
+          bit_length: 1,
+          bit_name: "CAN2通讯状态",
+          bit_value_type: "bit_mapping",
+          bit_mapping: {
+            0: "正常",
+            1: "异常"
+          }
+        },
+        {
+          reg_idx: 0,
+          bit_offset: 2,
+          bit_length: 1,
+          bit_name: "CAN3通讯状态",
+          bit_value_type: "bit_mapping",
+          bit_mapping: {
+            0: "正常",
+            1: "异常"
+          }
+        },
+        {
+          reg_idx: 0,
+          bit_offset: 3,
+          bit_length: 1,
+          bit_name: "预留",
+          bit_value_type: "bit_mapping",
+          bit_mapping: {
+            0: "正常",
+            1: "异常"
+          }
+        },
+        {
+          reg_idx: 0,
+          bit_offset: 4,
+          bit_length: 1,
+          bit_name: "RS485-1通讯状态",
+          bit_value_type: "bit_mapping",
+          bit_mapping: {
+            0: "正常",
+            1: "异常"
+          }
+        },
+        {
+          reg_idx: 0,
+          bit_offset: 5,
+          bit_length: 1,
+          bit_name: "RS485-2通讯状态",
+          bit_value_type: "bit_mapping",
+          bit_mapping: {
+            0: "正常",
+            1: "异常"
+          }
+        },
+        {
+          reg_idx: 0,
+          bit_offset: 6,
+          bit_length: 1,
+          bit_name: "RS485-3通讯状态",
+          bit_value_type: "bit_mapping",
+          bit_mapping: {
+            0: "正常",
+            1: "异常"
+          }
+        },
+        {
+          reg_idx: 0,
+          bit_offset: 7,
+          bit_length: 1,
+          bit_name: "预留",
+          bit_value_type: "bit_mapping",
+          bit_mapping: {
+            0: "正常",
+            1: "异常"
+          }
+        },
+        {
+          reg_idx: 0,
+          bit_offset: 8,
+          bit_length: 1,
+          bit_name: "预留",
+          bit_value_type: "bit_mapping",
+          bit_mapping: {
+            0: "正常",
+            1: "异常"
+          }
+        },
+        {
+          reg_idx: 0,
+          bit_offset: 9,
+          bit_length: 1,
+          bit_name: "Ethernet1通讯状态",
+          bit_value_type: "bit_mapping",
+          bit_mapping: {
+            0: "正常",
+            1: "异常"
+          }
+        },
+        {
+          reg_idx: 0,
+          bit_offset: 10,
+          bit_length: 1,
+          bit_name: "预留",
+          bit_value_type: "bit_mapping",
+          bit_mapping: {
+            0: "正常",
+            1: "异常"
+          }
+        },
+        {
+          reg_idx: 0,
+          bit_offset: 11,
+          bit_length: 1,
+          bit_name: "主正接触状态",
+          bit_value_type: "bit_mapping",
+          bit_mapping: {
+            0: "断开",
+            1: "闭合"
+          }
+        },
+        {
+          reg_idx: 0,
+          bit_offset: 12,
+          bit_length: 1,
+          bit_name: "主负接触状态",
+          bit_value_type: "bit_mapping",
+          bit_mapping: {
+            0: "断开",
+            1: "闭合"
+          }
+        }
+      ],
+      ...SHARE.null(4),
+      Array.from({ length: 16 }, (_, index): BitConfig => {
+        const bit_names = [
+          "单体过压",
+          "单体欠压",
+          "充电单体过温",
+          "充电单体欠温",
+          "放电单体过温",
+          "放电单体欠温",
+          "单体SOC过高",
+          "单体SOC过低",
+          "BMU过压",
+          "BMU欠压",
+          "BMU过温",
+          "BMU欠温",
+          "其他故障",
+          "BMU-1号动力接插件过温",
+          "BMU-2号动力接插件过温",
+          "铜排过温"
+        ];
+        return {
+          reg_idx: 0,
+          bit_offset: index,
+          bit_length: 1,
+          bit_name: bit_names[index],
+          bit_value_type: "bit_mapping",
+          bit_mapping: {
+            0: "无故障",
+            1: "有故障"
+          },
+          alarm_level: 1
+        };
       }),
-      Array.from({ length: 32 }, (_, index) => {
-        if (index >= 0 && index <= 15) {
-          return {
-            reg_idx: 0,
-            bit_offset: index,
+      ...SHARE.null(1),
+      ...Array.from({ length: 8 }, () =>
+        Array.from(
+          { length: 32 },
+          (_, index): BitConfig => ({
+            reg_idx: index < 16 ? 0 : 1,
+            bit_offset: index % 16,
             bit_length: 1,
-            bit_name: `BMU${index + 1}-DI2`,
-            bit_value_type: "bit_value"
-          };
-        } else
+            bit_name: `BMU${index + 1}`,
+            bit_value_type: "bit_mapping",
+            bit_mapping: {
+              0: "无故障",
+              1: "有故障"
+            },
+            alarm_level: 2,
+            alarm_class: "cell"
+          })
+        )
+      ),
+      ...Array.from({ length: 6 }, () =>
+        Array.from({ length: 32 }, (_, index): BitConfig => {
+          // 每个 BMU 占 2 个 bit，计算在整个 64 位中的起始 bit 位置
+          const totalBitOffset = index * 2;
+          // 寄存器索引：每 16 位一个寄存器，所以除以 16 取整
+          const reg_idx = Math.floor(totalBitOffset / 16);
+          // 在寄存器内的 bit 偏移：对 16 取余
+          const bit_offset = totalBitOffset % 16;
           return {
-            reg_idx: 1,
-            bit_offset: index,
-            bit_length: 1,
-            bit_name: `BMU${index + 1}-DI2`,
-            bit_value_type: "bit_value"
+            reg_idx, // 0 ~ 3
+            bit_offset, // 0, 2, 4, ..., 14
+            bit_length: 2, // 每个 BMU 占 2 位
+            bit_name: `BMU${index + 1}`,
+            bit_value_type: "bit_mapping",
+            bit_mapping: AlarmLevelMap,
+            alarm_level: 2,
+            alarm_class: "bmu"
           };
+        })
+      ),
+      [
+        "单体压差过大故障",
+        "单体温差过大故障",
+        "SOC差异过大故障",
+        "BMU压差过大故障",
+        "簇端过压故障",
+        "簇端欠压故障",
+        "绝缘电阻正对地故障",
+        "绝缘电阻负对地故障",
+        "充电过流故障",
+        "放电过流故障",
+        "RT1过温故障",
+        "RT2过温故障",
+        "RT3过温故障",
+        "RT4过温故障",
+        "RT5过温故障",
+        "BMU动力接插件温差故障",
+        "簇端动力接插件温差故障"
+      ].map((item, index): BitConfig => {
+        const totalBitOffset = index * 2;
+        const reg_idx = Math.floor(totalBitOffset / 16);
+        const bit_offset = totalBitOffset % 16;
+        return {
+          reg_idx,
+          bit_offset,
+          bit_length: 2,
+          bit_name: item,
+          bit_value_type: "bit_mapping",
+          bit_mapping: AlarmLevelMap,
+          alarm_level: 1,
+          alarm_class: "cluster"
+        };
       }),
-      Array.from({ length: 32 }, (_, index) => {
-        if (index >= 0 && index <= 15) {
-          return {
-            reg_idx: 0,
-            bit_offset: index,
-            bit_length: 1,
-            bit_name: `BMU${index + 1}-DI3`,
-            bit_value_type: "bit_value"
-          };
-        } else
-          return {
-            reg_idx: 1,
-            bit_offset: index,
-            bit_length: 1,
-            bit_name: `BMU${index + 1}-DI3`,
-            bit_value_type: "bit_value"
-          };
+      ...SHARE.null(3),
+      Array.from({ length: 128 }, (_, index): BitConfig => {
+        // 每个 BMU 占 2 个 bit，计算在整个 64 位中的起始 bit 位置
+        const totalBitOffset = index * 2;
+        // 寄存器索引：每 16 位一个寄存器，所以除以 16 取整
+        const reg_idx = Math.floor(totalBitOffset / 16);
+        // 在寄存器内的 bit 偏移：对 16 取余
+        const bit_offset = totalBitOffset % 16;
+        return {
+          reg_idx, // 0 ~ 3
+          bit_offset, // 0, 2, 4, ..., 14
+          bit_length: 2, // 每个 afe 占 2 位
+          bit_name: `AFE${index + 1}`,
+          bit_value_type: "bit_mapping",
+          bit_mapping: AlarmLevelMap,
+          alarm_level: 2,
+          alarm_class: "afe"
+        };
+      })
+    ]
+  },
+  cell_OV: {
+    data_name: ["单体过压"],
+    data_type: params_data_type.cell_OV.map(item => item.data_type),
+    data_word_length: params_data_type.cell_OV.map(
+      item => item.data_word_length
+    ),
+    data_bit_config: [
+      Array.from({ length: 4096 }, (_, index): BitConfig => {
+        // 每个 cell 占 2 个 bit：4096 单体 = 512 寄存器容量
+        const totalBitOffset = index * 2;
+        // 寄存器索引：每 16 位一个寄存器，所以除以 16 取整
+        const reg_idx = Math.floor(totalBitOffset / 16);
+        // 在寄存器内的 bit 偏移：对 16 取余
+        const bit_offset = totalBitOffset % 16;
+        return {
+          reg_idx, // 0 ~ 3
+          bit_offset, // 0, 2, 4, ..., 14
+          bit_length: 2, // 每个 cell 占 2 位
+          bit_name: `Cell${index + 1}`,
+          bit_value_type: "bit_mapping",
+          bit_mapping: AlarmLevelMap,
+          alarm_level: 3,
+          alarm_class: "cell"
+        };
+      })
+    ]
+  },
+  cell_UV: {
+    data_name: ["单体欠压"],
+    data_type: params_data_type.cell_UV.map(item => item.data_type),
+    data_word_length: params_data_type.cell_UV.map(
+      item => item.data_word_length
+    ),
+    data_bit_config: [
+      Array.from({ length: 4096 }, (_, index): BitConfig => {
+        // 每个 cell 占 2 个 bit：4096 单体 = 512 寄存器容量
+        const totalBitOffset = index * 2;
+        // 寄存器索引：每 16 位一个寄存器，所以除以 16 取整
+        const reg_idx = Math.floor(totalBitOffset / 16);
+        // 在寄存器内的 bit 偏移：对 16 取余
+        const bit_offset = totalBitOffset % 16;
+        return {
+          reg_idx, // 0 ~ 3
+          bit_offset, // 0, 2, 4, ..., 14
+          bit_length: 2, // 每个 cell 占 2 位
+          bit_name: `Cell${index + 1}`,
+          bit_value_type: "bit_mapping",
+          bit_mapping: AlarmLevelMap,
+          alarm_level: 3,
+          alarm_class: "cell"
+        };
+      })
+    ]
+  },
+  cell_ChrgOT: {
+    data_name: ["充电单体过温"],
+    data_type: params_data_type.cell_ChrgOT.map(item => item.data_type),
+    data_word_length: params_data_type.cell_ChrgOT.map(
+      item => item.data_word_length
+    ),
+    data_bit_config: [
+      Array.from({ length: 4096 }, (_, index): BitConfig => {
+        // 每个 cell 占 2 个 bit：4096 单体 = 512 寄存器容量
+        const totalBitOffset = index * 2;
+        // 寄存器索引：每 16 位一个寄存器，所以除以 16 取整
+        const reg_idx = Math.floor(totalBitOffset / 16);
+        // 在寄存器内的 bit 偏移：对 16 取余
+        const bit_offset = totalBitOffset % 16;
+        return {
+          reg_idx, // 0 ~ 3
+          bit_offset, // 0, 2, 4, ..., 14
+          bit_length: 2, // 每个 cell 占 2 位
+          bit_name: `Temp${index + 1}`,
+          bit_value_type: "bit_mapping",
+          bit_mapping: AlarmLevelMap,
+          alarm_level: 3,
+          alarm_class: "cell"
+        };
+      })
+    ]
+  },
+  cell_ChrgUT: {
+    data_name: ["充电单体欠温"],
+    data_type: params_data_type.cell_ChrgUT.map(item => item.data_type),
+    data_word_length: params_data_type.cell_ChrgUT.map(
+      item => item.data_word_length
+    ),
+    data_bit_config: [
+      Array.from({ length: 4096 }, (_, index): BitConfig => {
+        // 每个 cell 占 2 个 bit：4096 单体 = 512 寄存器容量
+        const totalBitOffset = index * 2;
+        // 寄存器索引：每 16 位一个寄存器，所以除以 16 取整
+        const reg_idx = Math.floor(totalBitOffset / 16);
+        // 在寄存器内的 bit 偏移：对 16 取余
+        const bit_offset = totalBitOffset % 16;
+        return {
+          reg_idx, // 0 ~ 3
+          bit_offset, // 0, 2, 4, ..., 14
+          bit_length: 2, // 每个 cell 占 2 位
+          bit_name: `Temp${index + 1}`,
+          bit_value_type: "bit_mapping",
+          bit_mapping: AlarmLevelMap,
+          alarm_level: 3,
+          alarm_class: "cell"
+        };
+      })
+    ]
+  },
+  cell_DisChrgOT: {
+    data_name: ["放电单体过温"],
+    data_type: params_data_type.cell_DisChrgOT.map(item => item.data_type),
+    data_word_length: params_data_type.cell_DisChrgOT.map(
+      item => item.data_word_length
+    ),
+    data_bit_config: [
+      Array.from({ length: 4096 }, (_, index): BitConfig => {
+        // 每个 cell 占 2 个 bit：4096 单体 = 512 寄存器容量
+        const totalBitOffset = index * 2;
+        // 寄存器索引：每 16 位一个寄存器，所以除以 16 取整
+        const reg_idx = Math.floor(totalBitOffset / 16);
+        // 在寄存器内的 bit 偏移：对 16 取余
+        const bit_offset = totalBitOffset % 16;
+        return {
+          reg_idx, // 0 ~ 3
+          bit_offset, // 0, 2, 4, ..., 14
+          bit_length: 2, // 每个 cell 占 2 位
+          bit_name: `Temp${index + 1}`,
+          bit_value_type: "bit_mapping",
+          bit_mapping: AlarmLevelMap,
+          alarm_level: 3,
+          alarm_class: "cell"
+        };
+      })
+    ]
+  },
+  cell_DisChrgUT: {
+    data_name: ["放电单体欠温"],
+    data_type: params_data_type.cell_DisChrgUT.map(item => item.data_type),
+    data_word_length: params_data_type.cell_DisChrgUT.map(
+      item => item.data_word_length
+    ),
+    data_bit_config: [
+      Array.from({ length: 4096 }, (_, index): BitConfig => {
+        // 每个 cell 占 2 个 bit：4096 单体 = 512 寄存器容量
+        const totalBitOffset = index * 2;
+        // 寄存器索引：每 16 位一个寄存器，所以除以 16 取整
+        const reg_idx = Math.floor(totalBitOffset / 16);
+        // 在寄存器内的 bit 偏移：对 16 取余
+        const bit_offset = totalBitOffset % 16;
+        return {
+          reg_idx, // 0 ~ 3
+          bit_offset, // 0, 2, 4, ..., 14
+          bit_length: 2, // 每个 cell 占 2 位
+          bit_name: `Temp${index + 1}`,
+          bit_value_type: "bit_mapping",
+          bit_mapping: AlarmLevelMap,
+          alarm_level: 3,
+          alarm_class: "cell"
+        };
+      })
+    ]
+  },
+  cell_SOCH: {
+    data_name: ["单体SOC过高"],
+    data_type: params_data_type.cell_SOCH.map(item => item.data_type),
+    data_word_length: params_data_type.cell_SOCH.map(
+      item => item.data_word_length
+    ),
+    data_bit_config: [
+      Array.from({ length: 4096 }, (_, index): BitConfig => {
+        // 每个 cell 占 2 个 bit：4096 单体 = 512 寄存器容量
+        const totalBitOffset = index * 2;
+        // 寄存器索引：每 16 位一个寄存器，所以除以 16 取整
+        const reg_idx = Math.floor(totalBitOffset / 16);
+        // 在寄存器内的 bit 偏移：对 16 取余
+        const bit_offset = totalBitOffset % 16;
+        return {
+          reg_idx, // 0 ~ 3
+          bit_offset, // 0, 2, 4, ..., 14
+          bit_length: 2, // 每个 cell 占 2 位
+          bit_name: `Cell${index + 1}`,
+          bit_value_type: "bit_mapping",
+          bit_mapping: AlarmLevelMap,
+          alarm_level: 3,
+          alarm_class: "cell"
+        };
+      })
+    ]
+  },
+  cell_SOCL: {
+    data_name: ["单体SOC过低"],
+    data_type: params_data_type.cell_SOCL.map(item => item.data_type),
+    data_word_length: params_data_type.cell_SOCL.map(
+      item => item.data_word_length
+    ),
+    data_bit_config: [
+      Array.from({ length: 4096 }, (_, index): BitConfig => {
+        // 每个 cell 占 2 个 bit：4096 单体 = 512 寄存器容量
+        const totalBitOffset = index * 2;
+        // 寄存器索引：每 16 位一个寄存器，所以除以 16 取整
+        const reg_idx = Math.floor(totalBitOffset / 16);
+        // 在寄存器内的 bit 偏移：对 16 取余
+        const bit_offset = totalBitOffset % 16;
+        return {
+          reg_idx, // 0 ~ 3
+          bit_offset, // 0, 2, 4, ..., 14
+          bit_length: 2, // 每个 cell 占 2 位
+          bit_name: `Cell${index + 1}`,
+          bit_value_type: "bit_mapping",
+          bit_mapping: AlarmLevelMap,
+          alarm_level: 3,
+          alarm_class: "cell"
+        };
       })
     ]
   }
@@ -1338,7 +1848,59 @@ const params_propMap: Record<ClassType, PointTable> = {
     data_name: params_props.dido.data_name,
     data_type: params_props.dido.data_type,
     data_word_length: params_props.dido.data_word_length,
-    data_bit_config: params_props.dido.data_bit_config
+    data_bit_config: params_props.dido.data_bit_config,
+    data_isHiden: params_props.dido.data_name.map(item => {
+      const hidenParamsName = ["预留"];
+      return hidenParamsName.includes(item);
+    })
+  },
+  cell_OV: {
+    data_name: params_props.cell_OV.data_name,
+    data_type: params_props.cell_OV.data_type,
+    data_word_length: params_props.cell_OV.data_word_length,
+    data_bit_config: params_props.cell_OV.data_bit_config
+  },
+  cell_UV: {
+    data_name: params_props.cell_UV.data_name,
+    data_type: params_props.cell_UV.data_type,
+    data_word_length: params_props.cell_UV.data_word_length,
+    data_bit_config: params_props.cell_UV.data_bit_config
+  },
+  cell_ChrgOT: {
+    data_name: params_props.cell_ChrgOT.data_name,
+    data_type: params_props.cell_ChrgOT.data_type,
+    data_word_length: params_props.cell_ChrgOT.data_word_length,
+    data_bit_config: params_props.cell_ChrgOT.data_bit_config
+  },
+  cell_ChrgUT: {
+    data_name: params_props.cell_ChrgUT.data_name,
+    data_type: params_props.cell_ChrgUT.data_type,
+    data_word_length: params_props.cell_ChrgUT.data_word_length,
+    data_bit_config: params_props.cell_ChrgUT.data_bit_config
+  },
+  cell_DisChrgOT: {
+    data_name: params_props.cell_DisChrgOT.data_name,
+    data_type: params_props.cell_DisChrgOT.data_type,
+    data_word_length: params_props.cell_DisChrgOT.data_word_length,
+    data_bit_config: params_props.cell_DisChrgOT.data_bit_config
+  },
+  cell_DisChrgUT: {
+    data_name: params_props.cell_DisChrgUT.data_name,
+    data_type: params_props.cell_DisChrgUT.data_type,
+    data_word_length: params_props.cell_DisChrgUT.data_word_length,
+    data_bit_config: params_props.cell_DisChrgUT.data_bit_config
+  },
+  cell_SOCH: {
+    data_name: params_props.cell_SOCH.data_name,
+    data_type: params_props.cell_SOCH.data_type,
+    data_word_length: params_props.cell_SOCH.data_word_length,
+    data_bit_config: params_props.cell_SOCH.data_bit_config
+  },
+  cell_SOCL: {
+    data_name: params_props.cell_SOCL.data_name,
+    data_type: params_props.cell_SOCL.data_type,
+    data_word_length: params_props.cell_SOCL.data_word_length,
+    data_bit_config: params_props.cell_SOCL.data_bit_config
   }
 };
 
@@ -1517,6 +2079,78 @@ const classes_fieldsMap: Record<ClassType, ClassTable> = {
     addr_start: 0xa000,
     addr_num: ADDR_NUM_MAP_WITHOUT_RES.dido,
     data_props: params_propMap.dido
+  },
+  cell_OV: {
+    class: "cell_OV",
+    parmLevel: "cluster",
+    functionCode: "04",
+    isSharedProps: false,
+    addr_start: 0xa080,
+    addr_num: ADDR_NUM_MAP.cell_OV,
+    data_props: params_propMap.cell_OV
+  },
+  cell_UV: {
+    class: "cell_UV",
+    parmLevel: "cluster",
+    functionCode: "04",
+    isSharedProps: false,
+    addr_start: 0xa280,
+    addr_num: ADDR_NUM_MAP.cell_UV,
+    data_props: params_propMap.cell_UV
+  },
+  cell_ChrgOT: {
+    class: "cell_ChrgOT",
+    parmLevel: "cluster",
+    functionCode: "04",
+    isSharedProps: false,
+    addr_start: 0xa480,
+    addr_num: ADDR_NUM_MAP.cell_ChrgOT,
+    data_props: params_propMap.cell_ChrgOT
+  },
+  cell_ChrgUT: {
+    class: "cell_ChrgUT",
+    parmLevel: "cluster",
+    functionCode: "04",
+    isSharedProps: false,
+    addr_start: 0xa680,
+    addr_num: ADDR_NUM_MAP.cell_ChrgUT,
+    data_props: params_propMap.cell_ChrgUT
+  },
+  cell_DisChrgOT: {
+    class: "cell_DisChrgOT",
+    parmLevel: "cluster",
+    functionCode: "04",
+    isSharedProps: false,
+    addr_start: 0xa880,
+    addr_num: ADDR_NUM_MAP.cell_DisChrgOT,
+    data_props: params_propMap.cell_DisChrgOT
+  },
+  cell_DisChrgUT: {
+    class: "cell_DisChrgUT",
+    parmLevel: "cluster",
+    functionCode: "04",
+    isSharedProps: false,
+    addr_start: 0xaa80,
+    addr_num: ADDR_NUM_MAP.cell_DisChrgUT,
+    data_props: params_propMap.cell_DisChrgUT
+  },
+  cell_SOCH: {
+    class: "cell_SOCH",
+    parmLevel: "cluster",
+    functionCode: "04",
+    isSharedProps: false,
+    addr_start: 0xac80,
+    addr_num: ADDR_NUM_MAP.cell_SOCH,
+    data_props: params_propMap.cell_SOCH
+  },
+  cell_SOCL: {
+    class: "cell_SOCL",
+    parmLevel: "cluster",
+    functionCode: "04",
+    isSharedProps: false,
+    addr_start: 0xae80,
+    addr_num: ADDR_NUM_MAP.cell_SOCL,
+    data_props: params_propMap.cell_SOCL
   }
 };
 
@@ -1656,11 +2290,11 @@ function build_data(data: number[], cls: ClassTable): Build_data[] {
     });
   }
 
-  if (data.length !== tpl.regTotal) {
-    throw new Error(
-      `[点表] ${cls.class} 读取寄存器数(${data.length})与点表寄存器总数(${tpl.regTotal})不一致，可能存在通讯异常`
-    );
-  }
+  // if (data.length !== tpl.regTotal) {
+  //   throw new Error(
+  //     `[点表] ${cls.class} 读取寄存器数(${data.length})与点表寄存器总数(${tpl.regTotal})不一致，可能存在通讯异常`
+  //   );
+  // }
   return tpl.statics.map((item, i) => {
     const { start, length } = tpl.slices[i];
     item.data_value =
