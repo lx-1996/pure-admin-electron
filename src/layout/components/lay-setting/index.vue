@@ -135,8 +135,8 @@ function logoChange() {
   emitter.emit("logoChange", unref(logoVal));
 }
 
-function setFalse(Doms): any {
-  Doms.forEach(v => {
+function setFalse(doms): any {
+  doms.forEach(v => {
     toggleClass(false, "is-select", unref(v));
   });
 }

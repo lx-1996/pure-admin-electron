@@ -83,6 +83,15 @@ const ipRules = reactive<FormRules>({
       message: "heartBeatInterval must be a number [1,65535]"
     },
     { required: true, message: "heartBeatInterval is required" }
+  ],
+  readInterval: [
+    {
+      type: "number",
+      min: 100,
+      max: 65535,
+      message: "readInterval must be a number [100,65535]"
+    },
+    { required: true, message: "readInterval is required" }
   ]
 });
 export { ipRules };

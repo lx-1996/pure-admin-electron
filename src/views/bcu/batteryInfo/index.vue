@@ -2,7 +2,7 @@
 //import { list } from "./list";
 import { ref } from "vue";
 import Cell from "./cell/index.vue";
-import Cluster_summary from "./cluster_summary/index.vue";
+import clusterSummary from "./cluster_summary/index.vue";
 defineOptions({
   name: "page1"
 });
@@ -14,7 +14,7 @@ const selected = ref(0);
 
 <template>
   <div class="flex flex-col gap-4">
-    <Cluster_summary />
+    <clusterSummary />
     <Cell />
   </div>
 </template>

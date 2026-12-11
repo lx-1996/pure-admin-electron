@@ -16,39 +16,39 @@ export function useColumns() {
     },
     {
       label: "名称",
-      prop: "data_name"
+      prop: "dataName"
     },
     {
       label: "值",
-      prop: "data_parsed"
+      prop: "dataParsed"
     },
     // {
     //   label: "地址",
-    //   prop: "data_address"
+    //   prop: "dataAddress"
     // },
     {
       label: "数据类型",
-      prop: "data_type"
+      prop: "dataType"
     },
     {
       label: "寄存器数量",
-      prop: "data_word_length"
+      prop: "dataWordLength"
     },
     // {
     //   label: "bit配置",
-    //   prop: "data_bit_config"
+    //   prop: "dataBitConfig"
     // }
     // {
     //   label: "最小值",
-    //   prop: "data_min"
+    //   prop: "dataMin"
     // },
     // {
     //   label: "最大值",
-    //   prop: "data_max"
+    //   prop: "dataMax"
     // },
     {
       label: "单位",
-      prop: "data_unit"
+      prop: "dataUnit"
     }
   ];
   /** 分页配置 */
@@ -106,7 +106,7 @@ export function useColumns() {
     loadingConfig.text = "加载完成";
     pagination.total = data.value.length;
   }
-  useIpcListener("pcs_data", onData);
+  useIpcListener("pcsData", onData);
   return {
     columns,
     data,

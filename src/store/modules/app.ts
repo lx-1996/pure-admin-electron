@@ -1,6 +1,6 @@
 import { defineStore } from "pinia";
 import {
-  type appType,
+  type AppType,
   store,
   getConfig,
   storageLocal,
@@ -9,7 +9,7 @@ import {
 } from "../utils";
 
 export const useAppStore = defineStore("pure-app", {
-  state: (): appType => ({
+  state: (): AppType => ({
     sidebar: {
       opened:
         storageLocal().getItem<StorageConfigs>(
@@ -45,7 +45,7 @@ export const useAppStore = defineStore("pure-app", {
     }
   },
   actions: {
-    TOGGLE_SIDEBAR(opened?: boolean, resize?: string) {
+    toggleSidebar(opened?: boolean, resize?: string) {
       const layout = storageLocal().getItem<StorageConfigs>(
         `${responsiveStorageNameSpace()}layout`
       );
@@ -66,7 +66,7 @@ export const useAppStore = defineStore("pure-app", {
       storageLocal().setItem(`${responsiveStorageNameSpace()}layout`, layout);
     },
     async toggleSideBar(opened?: boolean, resize?: string) {
-      await this.TOGGLE_SIDEBAR(opened, resize);
+      await this.toggleSidebar(opened, resize);
     },
     toggleDevice(device: string) {
       this.device = device;

@@ -1,4 +1,4 @@
-interface optionsItem {
+interface OptionsItem {
   path: string;
   type: "history" | "collect";
   meta: {
@@ -7,14 +7,14 @@ interface optionsItem {
   };
 }
 
-interface dragItem {
+interface DragItem {
   oldIndex: number;
   newIndex: number;
 }
 
 interface Props {
   value: string;
-  options: Array<optionsItem>;
+  options: Array<OptionsItem>;
 }
 
-export type { optionsItem, dragItem, Props };
+export type { OptionsItem, DragItem, Props };

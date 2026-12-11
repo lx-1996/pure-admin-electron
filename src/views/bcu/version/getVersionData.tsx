@@ -28,8 +28,8 @@ export function useCol() {
     if (!ip) return;
     dataBMUVersionAllIps.value.set(ip, Array.isArray(data) ? data : []);
   }
-  useIpcListener("cluster_summary", onclusterSummaryData);
-  useIpcListener("pack_summary", onpackSummaryData);
+  useIpcListener("clusterSummary", onclusterSummaryData);
+  useIpcListener("packSummary", onpackSummaryData);
   /** 过滤隐藏项：基于所选 ip 的数据 */
   const dataBCUVersion = computed(() => [
     ...dataBCUVersionSelectedIp.value.slice(-9),
@@ -38,13 +38,13 @@ export function useCol() {
         "CAN霍尔传感器状态信息",
         "CAN霍尔传感器名称",
         "CAN霍尔传感器软件版本"
-      ].includes(item.data_name)
+      ].includes(item.dataName)
     )
   ]);
   const bmuVersionName = ["BMU版本号", "BMU产品编码"];
   const dataBMUVersion = computed(() =>
     dataBMUVersionSelectedIp.value.filter(item =>
-      bmuVersionName.includes(item.data_name)
+      bmuVersionName.includes(item.dataName)
     )
   );
 

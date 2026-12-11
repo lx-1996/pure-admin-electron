@@ -22,35 +22,35 @@ export default {
       }
     },
     {
-      path: "/page2",
-      name: "Page2",
-      component: () => import("@/views/bcu/version/index.vue"),
+      path: "/page4",
+      name: "Page4",
+      component: () => import("@/views/bcu/realtimeAlarm/index.vue"),
       meta: {
-        title: "版本号"
+        title: "实时告警"
       }
     },
     {
       path: "/page3",
       name: "Page3",
-      component: () => import("@/views/bcu/dido/index.vue"),
+      component: () => import("@/views/bcu/alarmSumm/index.vue"),
       meta: {
-        title: "DIDO"
+        title: "遥信数据"
       }
     },
     {
-      path: "/page4",
-      name: "Page4",
-      component: () => import("@/views/bcu/alarmSumm/index.vue"),
+      path: "/page2",
+      name: "Page2",
+      component: () => import("@/views/bcu/dido/index.vue"),
       meta: {
-        title: "故障汇总"
+        title: "DIDO状态"
       }
     },
     {
       path: "/page5",
       name: "Page5",
-      component: () => import("@/views/bcu/realtimeAlarm/index.vue"),
+      component: () => import("@/views/bcu/version/index.vue"),
       meta: {
-        title: "实时告警"
+        title: "版本信息"
       }
     }
   ]

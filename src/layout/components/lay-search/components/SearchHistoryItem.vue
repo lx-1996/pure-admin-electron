@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import type { optionsItem } from "../types";
+import type { OptionsItem } from "../types";
 import { useRenderIcon } from "@/components/ReIcon/src/hooks";
 import StarIcon from "~icons/ep/star";
 import CloseIcon from "~icons/ep/close";
 
 interface Props {
-  item: optionsItem;
+  item: OptionsItem;
 }
 
 interface Emits {
-  (e: "collectItem", val: optionsItem): void;
-  (e: "deleteItem", val: optionsItem): void;
+  (e: "collectItem", val: OptionsItem): void;
+  (e: "deleteItem", val: OptionsItem): void;
 }
 
 const emit = defineEmits<Emits>();

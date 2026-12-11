@@ -1,14 +1,14 @@
 ﻿import ModbusRTU from "modbus-serial";
 import type { ModbusTCPClientProps } from "../../../shared/ipc";
 export interface ThisClientBMUConfigData {
-  bmu_total: number;
-  afe_perBMU: number;
-  cell_config_perAFE: number[];
-  temp_config_perAFE: number[];
-  total_cell_perBMU: number;
-  total_temp_perBMU: number;
-  total_cell_num: number;
-  total_temp_num: number;
+  bmuTotal: number;
+  afePerBMU: number;
+  cellConfigPerAFE: number[];
+  tempConfigPerAFE: number[];
+  totalCellPerBMU: number;
+  totalTempPerBMU: number;
+  totalCellNum: number;
+  totalTempNum: number;
 }
 export interface AlarmInfoDetails {
   bmu?: number;
@@ -22,7 +22,6 @@ export interface AlarmInfo {
   flag: 1 | 0;
   whichBMUs?: Array<number | null>;
   whichAFEs?: Array<number | null>;
-  details?: Array<AlarmInfoDetails | null>;
 }
 export interface ThisClientAlarmSummary {
   cellOV: AlarmInfo;
@@ -41,15 +40,20 @@ export interface ThisClientAlarmSummary {
   connectT1OT: AlarmInfo;
   connectT2OT: AlarmInfo;
   copperOT: AlarmInfo;
+  bmuOffline: AlarmInfo;
+  connectT1Offline: AlarmInfo;
+  connectT2Offline: AlarmInfo;
+  cellSensorOffline: AlarmInfo;
+  tempSensorOffline: AlarmInfo;
 }
 interface ThisClientData {
-  bmu_config: ThisClientBMUConfigData;
+  bmuConfig: ThisClientBMUConfigData;
   alarmSummary: ThisClientAlarmSummary;
 }
 export class ModbusTCPClient {
   public client: ModbusRTU;
   public clientProps: ModbusTCPClientProps;
-  public client_data: ThisClientData;
+  public clientData: ThisClientData;
   public heartBeatTimer: ReturnType<typeof setInterval> | null = null;
   /**
    * 数据读取循环的定时器句柄，由 worker 的读取循环独占读写：
@@ -71,7 +75,8 @@ export class ModbusTCPClient {
     connectTimeout: number,
     responseTimeout: number,
     maxRetry: number,
-    heartBeatInterval: number
+    heartBeatInterval: number,
+    readInterval: number
   ) {
     this.client = new ModbusRTU();
     this.clientProps = {
@@ -84,18 +89,19 @@ export class ModbusTCPClient {
       reconnectTimes: 0,
       heartBeatInterval: heartBeatInterval || 1000,
       maxRetry: maxRetry || 10,
+      readInterval: readInterval || 1000,
       heartBeat: 0
     };
-    this.client_data = {
-      bmu_config: {
-        bmu_total: 8,
-        afe_perBMU: 4,
-        cell_config_perAFE: [12, 12, 12, 12],
-        temp_config_perAFE: [6, 6, 6, 6],
-        total_cell_perBMU: 48,
-        total_temp_perBMU: 24,
-        total_cell_num: 384,
-        total_temp_num: 192
+    this.clientData = {
+      bmuConfig: {
+        bmuTotal: 4,
+        afePerBMU: 8,
+        cellConfigPerAFE: [13, 13, 13, 13, 13, 13, 13, 13],
+        tempConfigPerAFE: [7, 7, 7, 7, 7, 7, 7, 7],
+        totalCellPerBMU: 104,
+        totalTempPerBMU: 56,
+        totalCellNum: 416,
+        totalTempNum: 224
       },
       alarmSummary: {
         cellOV: {
@@ -160,6 +166,26 @@ export class ModbusTCPClient {
         copperOT: {
           flag: 0,
           whichAFEs: []
+        },
+        bmuOffline: {
+          flag: 0,
+          whichBMUs: []
+        },
+        connectT1Offline: {
+          flag: 0,
+          whichBMUs: []
+        },
+        connectT2Offline: {
+          flag: 0,
+          whichBMUs: []
+        },
+        cellSensorOffline: {
+          flag: 0,
+          whichBMUs: []
+        },
+        tempSensorOffline: {
+          flag: 0,
+          whichBMUs: []
         }
       }
     };

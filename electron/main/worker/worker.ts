@@ -1,6 +1,7 @@
-﻿import { readData } from "./read/read";
+﻿import { readData, readDataOnce } from "./read/read";
 import { ModbusTCPClient } from "./client/clientClass";
-import { assertColumnLength } from "./dataPoint/tableGenerate";
+import { assertColumnLength, CLASSES_FIELDS_MAP } from "./point/tableGenerate";
+import { repeatWrite } from "./write/write";
 import type { WorkerInMessage } from "./types/worker";
 import type { ConnectResultItem } from "../../shared/ipc";
 interface ClientOptions {
@@ -12,6 +13,7 @@ interface ClientOptions {
   responseTimeout: number;
   maxRetry: number;
   heartBeatInterval: number;
+  readInterval: number;
 }
 const clients: Map<string, ModbusTCPClient> = new Map();
 async function initTCPClients(newClients: ClientOptions[]) {
@@ -23,7 +25,8 @@ async function initTCPClients(newClients: ClientOptions[]) {
       item.connectTimeout,
       item.responseTimeout,
       item.maxRetry,
-      item.heartBeatInterval
+      item.heartBeatInterval,
+      item.readInterval
     );
     // 连接成功（含后台重连后成功）时启动数据读取。
     // connect() 只等第一轮尝试、不等重连链，所以不能再用 `await connect(); start()`
@@ -72,49 +75,63 @@ async function start(modbusTCPClient: ModbusTCPClient) {
       modbusTCPClient.readTimer = null;
       return;
     }
-    const bmuConfig = modbusTCPClient.client_data.bmu_config;
+    const bmuConfig = modbusTCPClient.clientData.bmuConfig;
     try {
-      await readData(modbusTCPClient, "cell_vltg", bmuConfig);
-      await readData(modbusTCPClient, "cell_temp", bmuConfig);
-      await readData(modbusTCPClient, "cell_soc", bmuConfig);
-      await readData(modbusTCPClient, "cell_soh", bmuConfig);
-      await readData(modbusTCPClient, "system_summary");
-      await readData(modbusTCPClient, "cluster_summary");
-      await readData(modbusTCPClient, "pack_summary", bmuConfig);
-      await readData(modbusTCPClient, "power_off_data");
+      await readData(modbusTCPClient, "cellVltg", bmuConfig);
+      await readData(modbusTCPClient, "cellTemp", bmuConfig);
+      await readData(modbusTCPClient, "cellSoc", bmuConfig);
+      await readData(modbusTCPClient, "cellSoh", bmuConfig);
+      await readData(modbusTCPClient, "systemSummary");
+      await readData(modbusTCPClient, "clusterSummary");
+      await readData(modbusTCPClient, "packSummary", bmuConfig);
+      await readData(modbusTCPClient, "powerOffData");
       await readData(modbusTCPClient, "dido", bmuConfig);
-      if (modbusTCPClient.client_data.alarmSummary.cellOV.flag === 1) {
-        await readData(modbusTCPClient, "cell_OV", bmuConfig);
+      if (modbusTCPClient.clientData.alarmSummary.cellOV.flag === 1) {
+        await readData(modbusTCPClient, "cellOv", bmuConfig);
       }
-      if (modbusTCPClient.client_data.alarmSummary.cellUV.flag === 1) {
-        await readData(modbusTCPClient, "cell_UV", bmuConfig);
+      if (modbusTCPClient.clientData.alarmSummary.cellUV.flag === 1) {
+        await readData(modbusTCPClient, "cellUv", bmuConfig);
       }
-      if (modbusTCPClient.client_data.alarmSummary.cellChrgOT.flag === 1) {
-        await readData(modbusTCPClient, "cell_ChrgOT", bmuConfig);
+      if (modbusTCPClient.clientData.alarmSummary.cellChrgOT.flag === 1) {
+        await readData(modbusTCPClient, "cellChrgOt", bmuConfig);
       }
-      if (modbusTCPClient.client_data.alarmSummary.cellChrgUT.flag === 1) {
-        await readData(modbusTCPClient, "cell_ChrgUT", bmuConfig);
+      if (modbusTCPClient.clientData.alarmSummary.cellChrgUT.flag === 1) {
+        await readData(modbusTCPClient, "cellChrgUt", bmuConfig);
       }
-      if (modbusTCPClient.client_data.alarmSummary.cellDisChrgOT.flag === 1) {
-        await readData(modbusTCPClient, "cell_DisChrgOT", bmuConfig);
+      if (modbusTCPClient.clientData.alarmSummary.cellDisChrgOT.flag === 1) {
+        await readData(modbusTCPClient, "cellDisChrgOt", bmuConfig);
       }
-      if (modbusTCPClient.client_data.alarmSummary.cellDisChrgUT.flag === 1) {
-        await readData(modbusTCPClient, "cell_DisChrgUT", bmuConfig);
+      if (modbusTCPClient.clientData.alarmSummary.cellDisChrgUT.flag === 1) {
+        await readData(modbusTCPClient, "cellDisChrgUt", bmuConfig);
       }
-      if (modbusTCPClient.client_data.alarmSummary.cellSOCH.flag === 1) {
-        await readData(modbusTCPClient, "cell_SOCH", bmuConfig);
+      if (modbusTCPClient.clientData.alarmSummary.cellSOCH.flag === 1) {
+        await readData(modbusTCPClient, "cellSoch", bmuConfig);
       }
-      if (modbusTCPClient.client_data.alarmSummary.cellSOCL.flag === 1) {
-        await readData(modbusTCPClient, "cell_SOCL", bmuConfig);
+      if (modbusTCPClient.clientData.alarmSummary.cellSOCL.flag === 1) {
+        await readData(modbusTCPClient, "cellSocl", bmuConfig);
       }
-      // await readData(modbusTCPClient, "pcs_data");
-      // await readData(modbusTCPClient, "cooler_data");
-      // await readData(modbusTCPClient, "dehumidifier_data");
-      // await readData(modbusTCPClient, "firefighting_data");
+      await readData(modbusTCPClient, "allFaults");
+      await readData(modbusTCPClient, "allReserveFaults");
+      await readData(modbusTCPClient, "faultsSummary");
+      await readData(modbusTCPClient, "offlineInfoSummary", bmuConfig);
+      // 掉线明细不再依赖一级点表置位：每轮全量读取，正常位也要下发（页面需展示每个传感器状态）
+      await readData(modbusTCPClient, "offlineInfoCell", bmuConfig);
+      await readData(modbusTCPClient, "offlineInfoTemp", bmuConfig);
+      await readData(modbusTCPClient, "offlineInfoAfe", bmuConfig);
+      await readData(modbusTCPClient, "statusInfo");
+      await readData(modbusTCPClient, "balancePassive", bmuConfig);
+      // await readData(modbusTCPClient, "pcsData");
+      // await readData(modbusTCPClient, "coolerData");
+      // await readData(modbusTCPClient, "dehumidifierData");
+      // await readData(modbusTCPClient, "firefightingData");
     } catch (e) {
       console.error(e);
     }
-    modbusTCPClient.readTimer = setTimeout(readTask, 1000);
+    // 每轮读完按客户端配置的读取周期等待；周期可在「连接管理」里配置
+    modbusTCPClient.readTimer = setTimeout(
+      readTask,
+      modbusTCPClient.clientProps.readInterval
+    );
   };
   readTask();
 }
@@ -150,6 +167,10 @@ async function messageHandler(message: WorkerInMessage) {
               status === "connected" ||
               status === "goodRead"
             ) {
+              // 连接保留时读取周期可就地更新（其余连接参数需重连才生效）
+              if (item.readInterval) {
+                exist.clientProps.readInterval = item.readInterval;
+              }
               continue;
             }
             // 已断开/读取失败/达到最大重连：这些实例的 status 已无法回到可连接态
@@ -198,6 +219,114 @@ async function messageHandler(message: WorkerInMessage) {
           type: "task",
           requestId: message.requestId,
           result: { disconnected: count }
+        });
+      } catch (e) {
+        process.send!({
+          type: "task",
+          requestId: message.requestId,
+          error: (e as Error).message
+        });
+      }
+      break;
+    }
+    case "readClassOnce": {
+      const { host, classType } = message.payload;
+      const client = clients.get(host);
+      if (!client) {
+        process.send!({
+          type: "task",
+          requestId: message.requestId,
+          error: `${host} 未连接，无法读取数据`
+        });
+        break;
+      }
+      if (!CLASSES_FIELDS_MAP[classType]) {
+        process.send!({
+          type: "task",
+          requestId: message.requestId,
+          error: `未知参数类：${classType}`
+        });
+        break;
+      }
+      try {
+        const data = await readDataOnce(client, classType);
+        process.send!({
+          type: "task",
+          requestId: message.requestId,
+          result: { host, classType, data }
+        });
+      } catch (e) {
+        process.send!({
+          type: "task",
+          requestId: message.requestId,
+          error: (e as Error).message
+        });
+      }
+      break;
+    }
+    case "writeRegistersByClass": {
+      const { host, classType, values } = message.payload;
+      const client = clients.get(host);
+      if (!client) {
+        process.send!({
+          type: "task",
+          requestId: message.requestId,
+          error: `${host} 未连接，无法下设参数`
+        });
+        break;
+      }
+      const status = client.clientProps.status;
+      if (status !== "connected" && status !== "goodRead") {
+        process.send!({
+          type: "task",
+          requestId: message.requestId,
+          error: `${host} 当前状态为 ${status}，无法下设参数`
+        });
+        break;
+      }
+      const fields = CLASSES_FIELDS_MAP[classType];
+      if (!fields) {
+        process.send!({
+          type: "task",
+          requestId: message.requestId,
+          error: `未知参数类：${classType}`
+        });
+        break;
+      }
+      if (fields.functionCode !== "03") {
+        process.send!({
+          type: "task",
+          requestId: message.requestId,
+          error: `${classType} 不是遥调参数类，禁止写入`
+        });
+        break;
+      }
+      if (values.length !== fields.addrNum) {
+        process.send!({
+          type: "task",
+          requestId: message.requestId,
+          error: `寄存器数量不符：期望 ${fields.addrNum}，实际 ${values.length}`
+        });
+        break;
+      }
+      try {
+        const props = fields.dataProps;
+        for (let i = 0; i < values.length; i++) {
+          const name = props.dataName?.[i] ?? `寄存器${i + 1}`;
+          const min = props.dataMin?.[i] ?? fields.dataMin;
+          const max = props.dataMax?.[i] ?? fields.dataMax;
+          if (min !== undefined && values[i] < min) {
+            throw new Error(`${name} 原始值 ${values[i]} 小于最小值 ${min}`);
+          }
+          if (max !== undefined && values[i] > max) {
+            throw new Error(`${name} 原始值 ${values[i]} 大于最大值 ${max}`);
+          }
+        }
+        await repeatWrite(client, fields.addrStart, values);
+        process.send!({
+          type: "task",
+          requestId: message.requestId,
+          result: { host, classType, length: values.length }
         });
       } catch (e) {
         process.send!({

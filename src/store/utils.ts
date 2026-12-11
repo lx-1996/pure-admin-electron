@@ -1,5 +1,5 @@
 export { store } from "@/store";
-export { routerArrays } from "@/layout/types";
+export { ROUTER_ARRAYS } from "@/layout/types";
 export { router, resetRouter, constantMenus } from "@/router";
 export { getConfig, responsiveStorageNameSpace } from "@/config";
 export {
@@ -19,10 +19,10 @@ export {
   deviceDetection
 } from "@pureadmin/utils";
 export type {
-  setType,
-  appType,
-  userType,
-  multiType,
-  cacheType,
-  positionType
+  SetType,
+  AppType,
+  UserType,
+  MultiType,
+  CacheType,
+  PositionType
 } from "./types";

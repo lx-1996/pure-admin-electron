@@ -69,11 +69,11 @@ export function setToken(data: DataInfo<Date>) {
   );
 
   function setUserKey({ avatar, username, nickname, roles, permissions }) {
-    useUserStoreHook().SET_AVATAR(avatar);
-    useUserStoreHook().SET_USERNAME(username);
-    useUserStoreHook().SET_NICKNAME(nickname);
-    useUserStoreHook().SET_ROLES(roles);
-    useUserStoreHook().SET_PERMS(permissions);
+    useUserStoreHook().setAvatar(avatar);
+    useUserStoreHook().setUsername(username);
+    useUserStoreHook().setNickname(nickname);
+    useUserStoreHook().setRoles(roles);
+    useUserStoreHook().setPerms(permissions);
     storageLocal().setItem(userKey, {
       refreshToken,
       expires,

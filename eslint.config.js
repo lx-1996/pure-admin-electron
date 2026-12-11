@@ -6,11 +6,79 @@ import configPrettier from "eslint-config-prettier";
 import pluginPrettier from "eslint-plugin-prettier";
 import { defineConfig, globalIgnores } from "eslint/config";
 
+/** 数字索引、路径别名、全局注入键和 HTTP 头等第三方键名不参与小驼峰校验 */
+const specialObjectKeyPattern =
+  "^(\\d+|@.*|__.*__|xlink:.*|[A-Za-z]+(-+[A-Za-z]+)+|[A-Z][a-z]+|Re[A-Z].*|IconType|IconifyIcon|ExitFullscreen|.*[^\\x00-\\x7F].*)$";
+/** 构建期环境变量保持大写蛇形 */
+const envParameterPattern = "^(VITE_|NODE_ENV$)";
+
+/** 项目命名规范：变量/函数/属性/参数小驼峰，类型大驼峰，常量大写蛇形 */
+const namingConvention = [
+  {
+    selector: "variable",
+    format: ["camelCase", "UPPER_CASE", "PascalCase"],
+    leadingUnderscore: "allowSingleOrDouble",
+    trailingUnderscore: "allowDouble"
+  },
+  {
+    selector: "function",
+    format: ["camelCase"],
+    leadingUnderscore: "allowSingleOrDouble"
+  },
+  {
+    selector: "method",
+    format: ["camelCase"],
+    leadingUnderscore: "allowSingleOrDouble"
+  },
+  {
+    selector: "parameter",
+    filter: { regex: envParameterPattern, match: true },
+    format: ["UPPER_CASE"],
+    leadingUnderscore: "allowSingleOrDouble"
+  },
+  {
+    selector: "parameter",
+    filter: { regex: envParameterPattern, match: false },
+    format: ["camelCase"],
+    leadingUnderscore: "allowSingleOrDouble"
+  },
+  {
+    selector: "property",
+    filter: { regex: "^VNodeChild$", match: true },
+    format: ["PascalCase"]
+  },
+  {
+    selector: "property",
+    filter: { regex: "^VNodeChild$", match: false },
+    format: ["camelCase"],
+    leadingUnderscore: "allowSingleOrDouble"
+  },
+  {
+    selector: "objectLiteralProperty",
+    filter: { regex: specialObjectKeyPattern, match: true },
+    format: null
+  },
+  {
+    selector: "objectLiteralProperty",
+    filter: { regex: specialObjectKeyPattern, match: false },
+    format: ["camelCase", "UPPER_CASE"]
+  },
+  {
+    selector: "typeLike",
+    format: ["PascalCase"]
+  },
+  {
+    selector: "enumMember",
+    format: ["UPPER_CASE"]
+  }
+];
+
 export default defineConfig([
   globalIgnores([
     "**/.*",
     "dist/*",
     "*.d.ts",
+    "**/*.d.ts",
     "public/*",
     "src/assets/**",
     "src/**/iconfont/**"
@@ -76,6 +144,7 @@ export default defineConfig([
     extends: [...tseslint.configs.recommended],
     files: ["**/*.?([cm])ts", "**/*.?([cm])tsx"],
     rules: {
+      "@typescript-eslint/naming-convention": ["error", ...namingConvention],
       "@typescript-eslint/no-redeclare": "error",
       "@typescript-eslint/ban-ts-comment": "off",
       "@typescript-eslint/no-explicit-any": "off",
@@ -151,6 +220,7 @@ export default defineConfig([
       ...pluginVue.configs.recommended.rules,
       "no-undef": "off",
       "no-unused-vars": "off",
+      "@typescript-eslint/naming-convention": ["error", ...namingConvention],
       "vue/no-v-html": "off",
       "vue/require-default-prop": "off",
       "vue/require-explicit-emits": "off",

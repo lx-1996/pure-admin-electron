@@ -11,7 +11,7 @@ export default defineComponent({
   },
   render() {
     const attrs = this.$attrs;
-    if (Object.keys(attrs).includes("uni") || attrs?.iconType === "uni") {
+    if (Object.keys(attrs).includes("uni") || attrs?.IconType === "uni") {
       return h(
         "i",
         {
@@ -22,7 +22,7 @@ export default defineComponent({
       );
     } else if (
       Object.keys(attrs).includes("svg") ||
-      attrs?.iconType === "svg"
+      attrs?.IconType === "svg"
     ) {
       return h(
         "svg",

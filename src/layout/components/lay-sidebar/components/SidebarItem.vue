@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { getConfig } from "@/config";
 import { posix } from "path-browserify";
-import { menuType } from "@/layout/types";
+import { MenuType } from "@/layout/types";
 import { ReText } from "@/components/ReText";
 import { useNav } from "@/layout/hooks/useNav";
 import SidebarLinkItem from "./SidebarLinkItem.vue";
@@ -26,7 +26,7 @@ const { layout, isCollapse, tooltipEffect, getDivStyle } = useNav();
 
 const props = defineProps({
   item: {
-    type: Object as PropType<menuType>
+    type: Object as PropType<MenuType>
   },
   isNest: {
     type: Boolean,
@@ -85,9 +85,9 @@ const expandCloseIcon = computed(() => {
   };
 });
 
-const onlyOneChild: menuType = ref(null);
+const onlyOneChild: MenuType = ref(null);
 
-function hasOneShowingChild(children: menuType[] = [], parent: menuType) {
+function hasOneShowingChild(children: MenuType[] = [], parent: MenuType) {
   const showingChildren = children.filter((item: any) => {
     onlyOneChild.value = item;
     return true;

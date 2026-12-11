@@ -6,12 +6,12 @@
           class="h-full rounded-md border border-(--el-border-color-lighter) bg-(--el-bg-color) py-2 px-2.5 transition duration-200 hover:border-(--el-color-primary-light-5) hover:shadow-sm"
         >
           <div class="mb-1 truncate text-xs text-(--el-text-color-secondary)">
-            {{ item.data_name }}
+            {{ item.dataName }}
           </div>
           <div
             class="text-sm font-semibold tabular-nums leading-tight text-(--el-text-color-primary)"
           >
-            {{ item.data_parsed_withIndex }}
+            {{ item.dataParsedWithIndex }}
           </div>
         </div>
       </re-col>

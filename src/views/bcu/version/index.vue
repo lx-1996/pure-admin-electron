@@ -18,30 +18,30 @@
           <el-row :gutter="10" class="gap-y-2.5">
             <re-col
               v-for="(item, index) in dataBCUVersion"
-              :key="`s-${item.data_name ?? index}`"
+              :key="`s-${item.dataName ?? index}`"
               :value="4"
             >
               <div
-                v-if="item.data_name === 'CAN霍尔传感器状态信息'"
+                v-if="item.dataName === 'CAN霍尔传感器状态信息'"
                 class="h-full rounded-md border border-(--el-border-color-lighter) bg-(--el-bg-color) py-2 px-2.5 transition duration-200 hover:border-(--el-color-primary-light-5) hover:shadow-sm"
               >
                 <div
                   class="mb-1 truncate text-xs text-(--el-text-color-secondary)"
                 >
-                  {{ item.data_name }}
+                  {{ item.dataName }}
                 </div>
                 <div class="mt-0.5 flex items-baseline gap-1">
                   <span
-                    v-if="item.data_parsed[0].bit_raw == 0"
+                    v-if="item.dataParsed[0].bitRaw == 0"
                     class="text-sm font-semibold tabular-nums leading-tight text-(--el-text-color-primary)"
                   >
-                    {{ item.data_parsed[0].bit_value }}
+                    {{ item.dataParsed[0].bitValue }}
                   </span>
                   <span
                     v-else
                     class="text-sm font-semibold tabular-nums leading-tight text-(--el-text-color-primary)"
                   >
-                    {{ item.data_parsed[1].bit_value }}
+                    {{ item.dataParsed[1].bitValue }}
                   </span>
                 </div>
               </div>
@@ -51,15 +51,15 @@
               >
                 <div
                   class="truncate text-xs text-(--el-text-color-secondary)"
-                  :title="item.data_name"
+                  :title="item.dataName"
                 >
-                  {{ item.data_name }}
+                  {{ item.dataName }}
                 </div>
                 <div class="mt-0.5 flex items-baseline gap-1">
                   <span
                     class="text-sm font-semibold tabular-nums leading-tight text-(--el-text-color-primary)"
                   >
-                    {{ item.data_parsed }}
+                    {{ item.dataParsed }}
                   </span>
                 </div>
               </div>
@@ -76,12 +76,12 @@
           </div>
           <div
             v-for="(item, i) in dataBMUVersion"
-            :key="`bmu-${item.data_name ?? i}`"
+            :key="`bmu-${item.dataName ?? i}`"
           >
             <el-row :gutter="10" class="gap-y-2.5">
               <re-col
-                v-for="(bit, bidx) in item.data_parsed || []"
-                :key="`bit-${item.data_name}-${bit.reg_idx ?? bidx}`"
+                v-for="(bit, bidx) in item.dataParsed || []"
+                :key="`bit-${item.dataName}-${bit.regIdx ?? bidx}`"
                 :value="6"
               >
                 <div
@@ -89,15 +89,15 @@
                 >
                   <div
                     class="truncate text-xs text-(--el-text-color-secondary)"
-                    :title="bit.bit_name"
+                    :title="bit.bitName"
                   >
-                    {{ bit.bit_name }}
+                    {{ bit.bitName }}
                   </div>
                   <div class="mt-0.5 flex items-baseline gap-1">
                     <span
                       class="truncate text-sm font-semibold tabular-nums leading-tight text-(--el-text-color-primary)"
                     >
-                      {{ bit.bit_value }}
+                      {{ bit.bitValue }}
                     </span>
                   </div>
                 </div>

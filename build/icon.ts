@@ -19,7 +19,7 @@ const output = resolve(process.cwd(), flags.output);
 const flatten = flags.flatten;
 const o = output;
 const oSub = join(o, "icons/");
-const PNGoutputDir = flatten ? oSub : join(oSub, "png");
+const PNG_OUTPUT_DIR = flatten ? oSub : join(oSub, "png");
 const macOutputDir = flatten ? oSub : join(oSub, "mac");
 const winOutputDir = flatten ? oSub : join(oSub, "win");
 
@@ -38,13 +38,13 @@ async function createPNGs(position) {
   } else {
     // done, generate the icons
     ensureDirExists(macOutputDir);
-    await icongen(PNGoutputDir, macOutputDir, {
+    await icongen(PNG_OUTPUT_DIR, macOutputDir, {
       icns: { name: "icon" },
       report: true
     });
 
     ensureDirExists(winOutputDir);
-    await icongen(PNGoutputDir, winOutputDir, {
+    await icongen(PNG_OUTPUT_DIR, winOutputDir, {
       ico: { name: "icon" },
       report: true
     });
@@ -58,7 +58,7 @@ async function createPNGs(position) {
 async function renamePNGs(position) {
   const startName = pngSizes[position] + ".png";
   const endName = pngSizes[position] + "x" + pngSizes[position] + ".png";
-  renameSync(join(PNGoutputDir, startName), join(PNGoutputDir, endName));
+  renameSync(join(PNG_OUTPUT_DIR, startName), join(PNG_OUTPUT_DIR, endName));
   console.log("Renamed " + startName + " to " + endName);
 
   if (position < pngSizes.length - 1) {
@@ -76,14 +76,14 @@ async function createPNG(size) {
   ensureDirExists(output);
   ensureDirExists(oSub);
   if (!flatten) {
-    ensureDirExists(PNGoutputDir);
+    ensureDirExists(PNG_OUTPUT_DIR);
   }
 
   const image = await Jimp.read(input);
   image.resize(size, size);
-  await image.writeAsync(join(PNGoutputDir, fileName));
+  await image.writeAsync(join(PNG_OUTPUT_DIR, fileName));
 
-  return "Created " + join(PNGoutputDir, fileName);
+  return "Created " + join(PNG_OUTPUT_DIR, fileName);
 }
 
 function ensureDirExists(dir) {

@@ -2,7 +2,7 @@
   <div>
     <el-row :gutter="10" class="gap-y-2.5">
       <re-col
-        v-for="(item, index) in dataSelectedIp[0]?.data_parsed"
+        v-for="(item, index) in dataSelectedIp[0]?.dataParsed"
         :key="index"
         :value="3"
       >
@@ -10,12 +10,12 @@
           class="h-full rounded-md border border-(--el-border-color-lighter) bg-(--el-bg-color) py-2 px-2.5 transition duration-200 hover:border-(--el-color-primary-light-5) hover:shadow-sm"
         >
           <div class="mb-1 truncate text-xs text-(--el-text-color-primary)">
-            {{ item.bit_name }}
+            {{ item.bitName }}
           </div>
           <div
             class="text-sm font-semibold tabular-nums leading-tight text-(--el-text-color-primary)"
           >
-            {{ item.bit_value }}
+            {{ item.bitValue }}
           </div>
         </div>
       </re-col>

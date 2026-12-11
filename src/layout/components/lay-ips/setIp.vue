@@ -21,7 +21,8 @@ function onFormClick() {
         connectTimeout: 1000,
         responseTimeout: 3000,
         maxRetry: 30,
-        heartBeatInterval: 1000
+        heartBeatInterval: 1000,
+        readInterval: 1000
       }
     }
   });

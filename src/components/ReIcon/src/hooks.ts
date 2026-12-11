@@ -1,4 +1,4 @@
-import type { iconType } from "./types";
+import type { IconType } from "./types";
 import { h, defineComponent, type Component } from "vue";
 import { FontIcon, IconifyIconOnline, IconifyIconOffline } from "../index";
 
@@ -6,10 +6,10 @@ import { FontIcon, IconifyIconOnline, IconifyIconOffline } from "../index";
  * 支持 `iconfont`、自定义 `svg` 以及 `iconify` 中所有的图标
  * @see 点击查看文档图标篇 {@link https://pure-admin.cn/pages/icon/}
  * @param icon 必传 图标
- * @param attrs 可选 iconType 属性
+ * @param attrs 可选 IconType 属性
  * @returns Component
  */
-export function useRenderIcon(icon: any, attrs?: iconType): Component {
+export function useRenderIcon(icon: any, attrs?: IconType): Component {
   // iconfont
   const ifReg = /^IF-/;
   // typeof icon === "function" 属于SVG
@@ -20,13 +20,13 @@ export function useRenderIcon(icon: any, attrs?: iconType): Component {
       0,
       name.indexOf(" ") == -1 ? name.length : name.indexOf(" ")
     );
-    const iconType = name.slice(name.indexOf(" ") + 1, name.length);
+    const IconType = name.slice(name.indexOf(" ") + 1, name.length);
     return defineComponent({
       name: "FontIcon",
       render() {
         return h(FontIcon, {
           icon: iconName,
-          iconType,
+          IconType,
           ...attrs
         });
       }

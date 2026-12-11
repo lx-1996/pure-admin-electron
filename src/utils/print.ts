@@ -5,10 +5,10 @@ interface PrintFunction {
   toPrint: Function;
 }
 
-const Print = function (dom, options?: object): PrintFunction {
+const print = function (dom, options?: object): PrintFunction {
   options = options || {};
   // @ts-expect-error
-  if (!(this instanceof Print)) return new Print(dom, options);
+  if (!(this instanceof print)) return new print(dom, options);
   // @ts-expect-error
   this.conf = {
     styleStr: "",
@@ -42,7 +42,7 @@ const Print = function (dom, options?: object): PrintFunction {
   this.init();
 };
 
-Print.prototype = {
+print.prototype = {
   /**
    * init
    */
@@ -172,7 +172,7 @@ Print.prototype = {
     };
   },
   /**
-    Print
+    print
   */
   toPrint: function (frameWindow): void {
     try {
@@ -220,4 +220,4 @@ Print.prototype = {
   }
 };
 
-export default Print;
+export default print;

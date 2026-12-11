@@ -14,7 +14,9 @@ const statusMap: Record<ServerStatus, string> = {
 export const useBcuConnectStore = defineStore("bcuConnect", {
   state: () => ({
     servers: new Map() as Map<string, ModbusTCPClientProps>,
-    selectIp: ""
+    selectIp: "",
+    /** 遥调参数下设目标；为空时回落使用 selectIp */
+    selectedIps: [] as string[]
   }),
   getters: {
     //用 Array.from() 把迭代器转成数组，既满足表格的 data 类型，也保留了响应式

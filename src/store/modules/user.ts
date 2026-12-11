@@ -1,10 +1,10 @@
 import { defineStore } from "pinia";
 import {
-  type userType,
+  type UserType,
   store,
   router,
   resetRouter,
-  routerArrays,
+  ROUTER_ARRAYS,
   storageLocal
 } from "../utils";
 import {
@@ -17,7 +17,7 @@ import { useMultiTagsStoreHook } from "./multiTags";
 import { type DataInfo, setToken, removeToken, userKey } from "@/utils/auth";
 
 export const useUserStore = defineStore("pure-user", {
-  state: (): userType => ({
+  state: (): UserType => ({
     // 头像
     avatar: storageLocal().getItem<DataInfo<number>>(userKey)?.avatar ?? "",
     // 用户名
@@ -36,31 +36,31 @@ export const useUserStore = defineStore("pure-user", {
   }),
   actions: {
     /** 存储头像 */
-    SET_AVATAR(avatar: string) {
+    setAvatar(avatar: string) {
       this.avatar = avatar;
     },
     /** 存储用户名 */
-    SET_USERNAME(username: string) {
+    setUsername(username: string) {
       this.username = username;
     },
     /** 存储昵称 */
-    SET_NICKNAME(nickname: string) {
+    setNickname(nickname: string) {
       this.nickname = nickname;
     },
     /** 存储角色 */
-    SET_ROLES(roles: Array<string>) {
+    setRoles(roles: Array<string>) {
       this.roles = roles;
     },
     /** 存储按钮级别权限 */
-    SET_PERMS(permissions: Array<string>) {
+    setPerms(permissions: Array<string>) {
       this.permissions = permissions;
     },
     /** 存储是否勾选了登录页的免登录 */
-    SET_ISREMEMBERED(bool: boolean) {
+    setIsRemembered(bool: boolean) {
       this.isRemembered = bool;
     },
     /** 设置登录页的免登录存储几天 */
-    SET_LOGINDAY(value: number) {
+    setLoginDay(value: number) {
       this.loginDay = Number(value);
     },
     /** 登入 */
@@ -82,7 +82,7 @@ export const useUserStore = defineStore("pure-user", {
       this.roles = [];
       this.permissions = [];
       removeToken();
-      useMultiTagsStoreHook().handleTags("equal", [...routerArrays]);
+      useMultiTagsStoreHook().handleTags("equal", [...ROUTER_ARRAYS]);
       resetRouter();
       router.push("/login");
     },

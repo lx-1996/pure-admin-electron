@@ -18,52 +18,52 @@ const cell = (cellDataClass: string, sysDataClass: string): Component =>
   });
 export const list: { key: string; title: string; component: Component }[] = [
   {
-    key: "cell_vltg",
+    key: "cellVltg",
     title: "单体电压(V)",
-    component: cell("cell_vltg", "单体电压")
+    component: cell("cellVltg", "单体电压")
   },
   {
-    key: "cell_temp",
+    key: "cellTemp",
     title: "单体温度(℃)",
-    component: cell("cell_temp", "单体温度")
+    component: cell("cellTemp", "单体温度")
   },
   {
-    key: "cell_soc",
+    key: "cellSoc",
     title: "单体SOC(%)",
-    component: cell("cell_soc", "单体SOC")
+    component: cell("cellSoc", "单体SOC")
   },
   {
-    key: "cell_soh",
+    key: "cellSoh",
     title: "单体SOH(%)",
-    component: cell("cell_soh", "单体SOH")
+    component: cell("cellSoh", "单体SOH")
   },
   {
-    key: "bmu_vltg",
+    key: "bmuVltg",
     title: "BMU电压(V)",
     component: bmu("BMU电压")
   },
   {
-    key: "bmu_temp",
+    key: "bmuTemp",
     title: "BMU电路板温度(℃)",
     component: bmu("BMU电路板温度")
   },
   {
-    key: "bmu_soc",
+    key: "bmuSoc",
     title: "BMU-SOC(%)",
     component: bmu("BMU-SOC")
   },
   {
-    key: "bmu_connectT",
+    key: "bmuConnectT",
     title: "动力接插件温度(℃)",
     component: bmu("动力接插件温度")
   },
   {
-    key: "bmu_afeT",
+    key: "bmuAfeT",
     title: "铜排温度(℃)",
     component: bmu("铜排温度")
   },
   {
-    key: "bmu_restartFlag",
+    key: "bmuRestartFlag",
     title: "BMU重启标志",
     component: bmu("BMU重启标志")
   }

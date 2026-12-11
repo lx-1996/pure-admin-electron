@@ -8,7 +8,7 @@ import {
 
 export type VueNode = VNodeChild | JSX.Element;
 
-type PropTypes = VueTypesInterface & {
+type VuePropTypes = VueTypesInterface & {
   readonly style: VueTypeValidableDef<CSSProperties>;
   readonly VNodeChild: VueTypeValidableDef<VueNode>;
 };
@@ -20,10 +20,10 @@ const newPropTypes = createTypes({
   number: undefined,
   object: undefined,
   integer: undefined
-}) as PropTypes;
+}) as VuePropTypes;
 
 // 从 vue-types v5.0 开始，extend()方法已经废弃，当前已改为官方推荐的ES6+方法 https://dwightjack.github.io/vue-types/advanced/extending-vue-types.html#the-extend-method
-export default class propTypes extends newPropTypes {
+export default class PropTypes extends newPropTypes {
   // a native-like validator that supports the `.validable` method
   static get style() {
     return toValidableType("style", {

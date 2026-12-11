@@ -18,7 +18,7 @@
           <el-row :gutter="10" class="gap-y-0.5">
             <re-col
               v-for="(item, index) in sysStatusData"
-              :key="`sys-${item.data_name ?? index}`"
+              :key="`sys-${item.dataName ?? index}`"
               :value="24"
             >
               <div
@@ -26,22 +26,22 @@
               >
                 <div
                   class="mb-1 truncate text-xs text-(--el-text-color-primary)"
-                  :title="item.data_name"
+                  :title="item.dataName"
                 >
-                  {{ item.data_name }}
+                  {{ item.dataName }}
                 </div>
                 <div
                   class="flex flex-wrap gap-1 max-h-28 overflow-y-auto truncate"
                 >
                   <span
-                    v-for="(value, i) in item.data_parsed"
+                    v-for="(value, i) in item.dataParsed"
                     :key="i"
                     class="rounded border border-transparent bg-(--el-fill-color-light) px-1 py-px text-xs leading-snug text-(--el-text-color-secondary) transition-all duration-200"
                     :class="{
                       'bg-(--el-color-primary)! text-white! border-(--el-color-primary)!':
                         isBitActive(value)
                     }"
-                    :title="value?.bit_name"
+                    :title="value?.bitName"
                   >
                     {{ getDisplayMode(value) }}
                   </span>
@@ -50,7 +50,7 @@
             </re-col>
             <re-col
               v-for="(item, index) in bitData"
-              :key="`b-${item.data_name ?? index}`"
+              :key="`b-${item.dataName ?? index}`"
               :value="6"
             >
               <div
@@ -58,16 +58,16 @@
               >
                 <div
                   class="mb-1 truncate text-xs font-medium text-(--el-text-color-primary)"
-                  :title="item.data_name"
+                  :title="item.dataName"
                 >
-                  {{ item.data_name }}
+                  {{ item.dataName }}
                 </div>
                 <div class="flex flex-wrap gap-1 max-h-28 overflow-y-auto">
                   <span
-                    v-for="(value, i) in item.data_parsed"
+                    v-for="(value, i) in item.dataParsed"
                     :key="i"
                     class="rounded border border-transparent bg-(--el-color-primary) px-1 py-px text-xs leading-snug text-white"
-                    :title="value?.bit_name"
+                    :title="value?.bitName"
                   >
                     {{ getDisplayMode(value) }}
                   </span>
@@ -81,7 +81,7 @@
           <el-row :gutter="10" class="gap-y-0.5">
             <re-col
               v-for="(item, index) in scalarDataWithpowerOff"
-              :key="`s-${item.data_name ?? index}`"
+              :key="`s-${item.dataName ?? index}`"
               :value="2"
             >
               <div
@@ -89,21 +89,21 @@
               >
                 <div
                   class="mb-1 truncate text-xs text-(--el-text-color-primary)"
-                  :title="item.data_name"
+                  :title="item.dataName"
                 >
-                  {{ item.data_name }}
+                  {{ item.dataName }}
                 </div>
                 <div class="flex items-baseline gap-1 truncate">
                   <span
                     class="text-sm font-semibold tabular-nums leading-tight text-(--el-text-color-primary)"
                   >
-                    {{ item.data_parsed }}
+                    {{ item.dataParsed }}
                   </span>
                   <span
-                    v-if="item.data_unit"
+                    v-if="item.dataUnit"
                     class="text-xs text-(--el-text-color-secondary)"
                   >
-                    {{ item.data_unit }}
+                    {{ item.dataUnit }}
                   </span>
                 </div>
               </div>

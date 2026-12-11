@@ -1,140 +1,112 @@
 ﻿<template>
   <el-card>
-    <el-empty
-      v-if="!dataAlarmSummary.length"
-      description="等待下位机数据…"
-      :image-size="80"
-    />
+    <el-tabs v-model="activeTab">
+      <el-tab-pane
+        v-for="tab in tabs"
+        :key="tab.name"
+        :label="tab.label"
+        :name="tab.name"
+      >
+        <!-- 只渲染当前标签的内容，避免另一标签的卡片留在 DOM 里 -->
+        <template v-if="activeTab === tab.name">
+          <el-empty
+            v-if="!tab.blocks.length"
+            description="等待下位机数据…"
+            :image-size="80"
+          />
 
-    <template v-else>
-      <div class="flex flex-col gap-5">
-        <section
-          v-for="item in dataAlarmSummary"
-          :key="item.id ?? item.data_name"
-        >
-          <div class="mb-2.5 flex items-center gap-2">
-            <span class="h-3.5 w-1 rounded-sm bg-(--el-color-primary)" />
-            <h5 class="m-0 text-sm font-medium text-(--el-text-color-primary)">
-              {{ item.data_name }}
-            </h5>
-          </div>
-
-          <el-row :gutter="10" class="gap-y-2.5">
-            <re-col
-              v-for="(bit, bidx) in item.data_parsed || []"
-              :key="`${item.data_name}-${bit.reg_idx ?? bidx}-${bidx}`"
-              :value="4"
-            >
-              <div
-                class="flex h-full items-center justify-between rounded-md border bg-(--el-bg-color) py-2 px-2.5 transition duration-200"
-                :class="borderClassMap[bitState(bit.bit_value, item.data_name)]"
-              >
-                <div
-                  class="min-w-0 truncate text-xs text-(--el-text-color-secondary)"
-                  :title="bit.bit_name"
+          <div v-else class="flex flex-col gap-5">
+            <section v-for="block in tab.blocks" :key="block.dataName">
+              <div class="mb-2.5 flex items-center gap-2">
+                <span class="h-3.5 w-1 rounded-sm bg-(--el-color-primary)" />
+                <h5
+                  class="m-0 text-sm font-medium text-(--el-text-color-primary)"
                 >
-                  {{ bit.bit_name }}
-                </div>
-                <div class="ml-2 flex shrink-0 items-center gap-1.5">
-                  <span
-                    class="inline-block h-2 w-2 rounded-full"
-                    :class="
-                      dotClassMap[bitState(bit.bit_value, item.data_name)]
-                    "
-                  />
-                  <span
-                    class="text-sm font-semibold tabular-nums leading-tight"
-                    :class="
-                      textClassMap[bitState(bit.bit_value, item.data_name)]
-                    "
-                  >
-                    {{ bit.bit_value }}
-                  </span>
-                </div>
+                  {{ block.dataName }}
+                </h5>
               </div>
-            </re-col>
-          </el-row>
-        </section>
-      </div>
-    </template>
+
+              <el-row :gutter="10" class="gap-y-2.5">
+                <re-col
+                  v-for="bit in block.bits"
+                  :key="bit.key"
+                  :value="block.colValue ?? 4"
+                >
+                  <div
+                    class="flex h-full items-center justify-between rounded-md border bg-(--el-bg-color) py-2 px-2.5 transition duration-200"
+                    :class="borderClassMap[bit.state]"
+                  >
+                    <div
+                      class="min-w-0 truncate text-xs text-(--el-text-color-secondary)"
+                      :title="bit.label"
+                    >
+                      {{ bit.label }}
+                    </div>
+                    <div class="ml-2 flex shrink-0 items-center gap-1.5">
+                      <span
+                        class="inline-block h-2 w-2 rounded-full"
+                        :class="dotClassMap[bit.state]"
+                      />
+                      <span
+                        class="text-sm font-semibold tabular-nums leading-tight"
+                        :class="textClassMap[bit.state]"
+                      >
+                        {{ bit.value }}
+                      </span>
+                    </div>
+                  </div>
+                </re-col>
+              </el-row>
+            </section>
+          </div>
+        </template>
+      </el-tab-pane>
+    </el-tabs>
   </el-card>
 </template>
 
 <script setup lang="ts">
-import { useDIDO } from "../dido/getDIDOData";
+import { computed, ref } from "vue";
 import ReCol from "@/components/ReCol";
+import { useDIDO } from "../dido/getDIDOData";
+import { useCellAlarm } from "../realtimeAlarm/geCellAlarmData";
+import { useOfflineInfo } from "./getOfflineInfoData";
+import { useStatusInfo } from "./getStatusInfoData";
+import type { BitBlock, BitState } from "./blockTypes";
 
 defineOptions({
   name: "DIDO"
 });
 
-const { dataAlarmSummary } = useDIDO();
+/** 各标签页的数据块来源：常规故障（dido）/ 故障汇总（faultsSummary）/ 掉线信息（offlineInfo*）/ 状态信息（statusInfo） */
+const { realtimeBlocks } = useDIDO();
+const { faultsSummaryBlocks } = useCellAlarm();
+const { offlineBlocks } = useOfflineInfo();
+const { statusBlocks } = useStatusInfo();
 
-/**
- * 位状态：
- * severe=严重/有故障(红) / general=一般(橙) / slight=轻微(浅橙)
- * normal=正常(主题色) / idle=无故障或未触发(灰)
- */
-type BitState = "severe" | "general" | "slight" | "normal" | "idle";
+/** 上部标签按钮 */
+const TABS = [
+  { name: "realtime", label: "常规故障" },
+  { name: "faultsSummary", label: "故障汇总" },
+  { name: "offline", label: "掉线信息" },
+  { name: "statusInfo", label: "状态信息" }
+] as const;
 
-/** 按严重等级着色的故障参数（bit_value：无故障/严重/一般/轻微） */
-const SEVERITY_ALARM_NAMES = [
-  "BMU过压",
-  "BMU欠压",
-  "BMU过温",
-  "BMU欠温",
-  "BMU-1号动力接插件过温",
-  "BMU-2号动力接插件过温",
-  "其他故障",
-  "铜排过温"
-];
+const activeTab = ref<(typeof TABS)[number]["name"]>("realtime");
 
-/** 严重等级 → 位状态（无故障不在表内，按 idle 处理） */
-const SEVERITY_STATE_MAP: Record<string, BitState> = {
-  严重: "severe",
-  一般: "general",
-  轻微: "slight"
+/** 各标签页对应的数据块来源 */
+const TAB_BLOCKS: Record<(typeof TABS)[number]["name"], () => BitBlock[]> = {
+  realtime: () => realtimeBlocks.value,
+  faultsSummary: () => faultsSummaryBlocks.value,
+  offline: () => offlineBlocks.value,
+  statusInfo: () => statusBlocks.value
 };
 
-function isNormal(val: number | null | undefined | string, data_name: string) {
-  switch (data_name) {
-    case "硬件状态": {
-      return val === "正常";
-    }
-  }
-}
+const tabs = computed(() =>
+  TABS.map(tab => ({ ...tab, blocks: TAB_BLOCKS[tab.name]() }))
+);
 
-function isAlarm(val: number | null | undefined | string, data_name: string) {
-  switch (data_name) {
-    case "常规故障一级状态":
-    case "单体过压":
-    case "单体欠压":
-    case "充电单体过温":
-    case "充电单体欠温":
-    case "放电单体过温":
-    case "放电单体欠温":
-    case "单体SOC过高":
-    case "单体SOC过低": {
-      return val === "有故障";
-    }
-  }
-}
-
-function bitState(
-  val: number | null | undefined | string,
-  data_name: string
-): BitState {
-  // 按严重等级着色：严重/一般/轻微，无故障走 idle
-  if (SEVERITY_ALARM_NAMES.includes(data_name)) {
-    return typeof val === "string"
-      ? (SEVERITY_STATE_MAP[val] ?? "idle")
-      : "idle";
-  }
-  if (isAlarm(val, data_name)) return "severe";
-  if (isNormal(val, data_name)) return "normal";
-  return "idle";
-}
-
+/** 位状态 → 卡片描边配色 */
 const borderClassMap: Record<BitState, string> = {
   severe: "border-(--el-color-danger-light-5) hover:border-(--el-color-danger)",
   general:
@@ -146,6 +118,7 @@ const borderClassMap: Record<BitState, string> = {
   idle: "border-(--el-border-color-lighter) hover:border-(--el-color-primary-light-5)"
 };
 
+/** 位状态 → 状态圆点配色 */
 const dotClassMap: Record<BitState, string> = {
   severe: "bg-(--el-color-danger)",
   general: "bg-(--el-color-warning)",
@@ -154,6 +127,7 @@ const dotClassMap: Record<BitState, string> = {
   idle: "bg-(--el-border-color)"
 };
 
+/** 位状态 → 状态文字配色 */
 const textClassMap: Record<BitState, string> = {
   severe: "text-(--el-color-danger)",
   general: "text-(--el-color-warning)",

@@ -1,4 +1,5 @@
 ﻿// electron/shared/ipc.ts
+import type { ClassType, ParsedData } from "../main/worker/types/dataPoint";
 /* ============ set-ips（你的真实通道） ============ */
 export interface ModbusTCPClientProps {
   status:
@@ -17,6 +18,8 @@ export interface ModbusTCPClientProps {
   reconnectTimes: number;
   maxRetry: number;
   heartBeatInterval: number;
+  /** 读取周期（ms）：worker 每轮点表读取后的等待时间 */
+  readInterval: number;
   heartBeat: number;
 }
 /** 单个服务器的建连结果 */
@@ -33,6 +36,8 @@ export interface ConnectAllReq {
     responseTimeout: number;
     maxRetry: number;
     heartBeatInterval: number;
+    /** 读取周期（ms） */
+    readInterval: number;
   }[];
   requestId: string;
 }
@@ -46,6 +51,39 @@ export interface DisconnectAllRes {
   success: boolean;
   /** 实际断开的连接数 */
   data?: { disconnected: number };
+  error?: string;
+}
+export interface ReadClassOnceReq {
+  payload: {
+    host: string;
+    classType: ClassType;
+  };
+  requestId: string;
+}
+export interface ReadClassOnceRes {
+  success: boolean;
+  data?: {
+    host: string;
+    classType: ClassType;
+    data: ParsedData[];
+  };
+  error?: string;
+}
+export interface WriteRegistersByClassReq {
+  payload: {
+    host: string;
+    classType: ClassType;
+    values: number[];
+  };
+  requestId: string;
+}
+export interface WriteRegistersByClassRes {
+  success: boolean;
+  data?: {
+    host: string;
+    classType: ClassType;
+    length: number;
+  };
   error?: string;
 }
 /* ============ 通道注册表（核心，用来做 invoke 的双向类型推导） ============ */
@@ -62,6 +100,14 @@ export interface IpcChannelMap {
   disconnectAll: {
     request: ConnectAllReq;
     response: DisconnectAllRes;
+  };
+  readClassOnce: {
+    request: ReadClassOnceReq;
+    response: ReadClassOnceRes;
+  };
+  writeRegistersByClass: {
+    request: WriteRegistersByClassReq;
+    response: WriteRegistersByClassRes;
   };
 }
 

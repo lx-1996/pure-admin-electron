@@ -36,5 +36,9 @@ function initRendererHandler({ preload, url, indexHtml }: InitOptions) {
   );
   handleIpc("connectAll", args => requestWorker("connectAll", args));
   handleIpc("disconnectAll", args => requestWorker("disconnectAll", args));
+  handleIpc("readClassOnce", args => requestWorker("readClassOnce", args));
+  handleIpc("writeRegistersByClass", args =>
+    requestWorker("writeRegistersByClass", args)
+  );
 }
 export { initRendererHandler };

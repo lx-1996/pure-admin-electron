@@ -1,7 +1,7 @@
 import type { FunctionalComponent } from "vue";
 const { VITE_HIDE_HOME } = import.meta.env;
 
-export const routerArrays: Array<RouteConfigs> =
+export const ROUTER_ARRAYS: Array<RouteConfigs> =
   VITE_HIDE_HOME === "false"
     ? [
         {
@@ -15,7 +15,7 @@ export const routerArrays: Array<RouteConfigs> =
       ]
     : [];
 
-export type routeMetaType = {
+export type RouteMetaType = {
   title?: string;
   icon?: string | FunctionalComponent;
   showLink?: boolean;
@@ -27,16 +27,16 @@ export type RouteConfigs = {
   path?: string;
   query?: object;
   params?: object;
-  meta?: routeMetaType;
+  meta?: RouteMetaType;
   children?: RouteConfigs[];
   name?: string;
 };
 
-export type multiTagsType = {
+export type MultiTagsType = {
   tags: Array<RouteConfigs>;
 };
 
-export type tagsViewsType = {
+export type TagsViewsType = {
   icon: string | FunctionalComponent;
   text: string;
   divided: boolean;
@@ -44,7 +44,7 @@ export type tagsViewsType = {
   show: boolean;
 };
 
-export interface setType {
+export interface SetType {
   sidebar: {
     opened: boolean;
     withoutAnimation: boolean;
@@ -61,12 +61,12 @@ export interface setType {
   hideTabs: boolean;
 }
 
-export type menuType = {
+export type MenuType = {
   id?: number;
   name?: string;
   path?: string;
   noShowingChildren?: boolean;
-  children?: menuType[];
+  children?: MenuType[];
   value: unknown;
   meta?: {
     icon?: string;
@@ -81,12 +81,12 @@ export type menuType = {
   redirect?: string;
 };
 
-export type themeColorsType = {
+export type ThemeColorsType = {
   color: string;
   themeColor: string;
 };
 
-export interface scrollbarDomType extends HTMLElement {
+export interface ScrollbarDomType extends HTMLElement {
   wrap?: {
     offsetWidth: number;
   };

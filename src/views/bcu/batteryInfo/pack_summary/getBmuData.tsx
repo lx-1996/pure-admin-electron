@@ -8,12 +8,12 @@ export function usePackData(dataClass: MaybeRefOrGetter<string>) {
     const cls = toValue(dataClass); // 关键：在 computed 内部取值，保证响应式
     const list = dataAllIps.value.get(bcuConnectStore.selectIp);
     if (!list) return [];
-    return list.filter(item => item.data_name === cls);
+    return list.filter(item => item.dataName === cls);
   });
   function onData(_event: any, dataFromMain: any) {
     const { ip, data } = dataFromMain;
     dataAllIps.value.set(ip, data);
   }
-  useIpcListener("pack_summary", onData);
+  useIpcListener("packSummary", onData);
   return { dataAllIps, dataSelectedIp };
 }

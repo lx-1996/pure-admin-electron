@@ -3,40 +3,40 @@ import { useBcuConnectStoreHook } from "@/store/modules/bcuConnect";
 import { useIpcListener } from "@/utils/useIpcListener";
 interface Item {
   id: number;
-  data_name: string;
-  data_type: string;
-  data_word_length: number;
-  data_unit: string;
-  data_isHiden: boolean;
-  data_class: string;
-  data_parsed: string;
+  dataName: string;
+  dataType: string;
+  dataWordLength: number;
+  dataUnit: string;
+  dataIsHiden: boolean;
+  dataClass: string;
+  dataParsed: string;
   // 新增字段
-  data_parsed_withIndex?: string;
+  dataParsedWithIndex?: string;
 }
 
 function transformData(arr: Item[], dataClass: string): Item[] {
   // 1. 构建“值名称 -> 对应的编号值”的映射
   const valueMap = new Map<string, string>();
 
-  // 遍历第一遍：收集编号对象的 data_parsed
+  // 遍历第一遍：收集编号对象的 dataParsed
   for (const item of arr) {
-    const name = item.data_name;
+    const name = item.dataName;
     // 匹配“单体SOH_第N大值编号”或“单体SOH_第N小值编号”
     if (name.includes("编号")) {
       // 提取基础名称：去掉“编号”二字
       const baseName = name.replace("编号", "");
-      valueMap.set(baseName, item.data_parsed);
+      valueMap.set(baseName, item.dataParsed);
     }
   }
 
   // 2. 遍历第二遍：生成新数组
   return arr.map(item => {
     const newItem = { ...item }; // 浅拷贝原对象
-    const name = item.data_name;
+    const name = item.dataName;
 
-    // 如果是“平均值”或“极差值”，直接复制 data_parsed
+    // 如果是“平均值”或“极差值”，直接复制 dataParsed
     if (name === `${dataClass}_平均值` || name === `${dataClass}_极差值`) {
-      newItem.data_parsed_withIndex = item.data_parsed;
+      newItem.dataParsedWithIndex = item.dataParsed;
       return newItem;
     }
 
@@ -49,10 +49,10 @@ function transformData(arr: Item[], dataClass: string): Item[] {
       // 查找对应的编号值
       const indexValue = valueMap.get(name);
       if (indexValue !== undefined) {
-        newItem.data_parsed_withIndex = `${item.data_parsed} #${indexValue}`;
+        newItem.dataParsedWithIndex = `${item.dataParsed} #${indexValue}`;
       } else {
         // 如果没有找到对应的编号（容错），可设置为仅值本身
-        newItem.data_parsed_withIndex = item.data_parsed;
+        newItem.dataParsedWithIndex = item.dataParsed;
       }
       return newItem;
     }
@@ -67,9 +67,9 @@ export function useSysData(dataClass: MaybeRefOrGetter<string>) {
     const cls = toValue(dataClass); // 关键：在 computed 内部取值，保证响应式
     const list = dataAllIps.value.get(bcuConnectStore.selectIp);
     if (!list) return [];
-    const arr = list.filter(item => item.data_class == cls);
+    const arr = list.filter(item => item.dataClass == cls);
     const arr1 = transformData(arr, cls).filter(
-      item => item.data_parsed_withIndex
+      item => item.dataParsedWithIndex
     );
     return arr1;
   });
@@ -78,6 +78,6 @@ export function useSysData(dataClass: MaybeRefOrGetter<string>) {
     const { ip, data } = dataFromMain;
     dataAllIps.value.set(ip, data);
   }
-  useIpcListener("system_summary", onData);
+  useIpcListener("systemSummary", onData);
   return { dataAllIps, dataSelectedIp };
 }

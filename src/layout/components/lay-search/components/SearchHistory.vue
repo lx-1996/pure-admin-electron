@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import Sortable from "sortablejs";
 import SearchHistoryItem from "./SearchHistoryItem.vue";
-import type { optionsItem, dragItem, Props } from "../types";
+import type { OptionsItem, DragItem, Props } from "../types";
 import { useEpThemeStoreHook } from "@/store/modules/epTheme";
 import { useResizeObserver, isArray, delay } from "@pureadmin/utils";
 import { ref, watch, nextTick, computed, getCurrentInstance } from "vue";
@@ -9,9 +9,9 @@ import { ref, watch, nextTick, computed, getCurrentInstance } from "vue";
 interface Emits {
   (e: "update:value", val: string): void;
   (e: "enter"): void;
-  (e: "collect", val: optionsItem): void;
-  (e: "delete", val: optionsItem): void;
-  (e: "drag", val: dragItem): void;
+  (e: "collect", val: OptionsItem): void;
+  (e: "delete", val: OptionsItem): void;
+  (e: "drag", val: DragItem): void;
 }
 
 const historyRef = ref();

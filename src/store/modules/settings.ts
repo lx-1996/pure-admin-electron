@@ -1,8 +1,8 @@
 import { defineStore } from "pinia";
-import { type setType, store, getConfig } from "../utils";
+import { type SetType, store, getConfig } from "../utils";
 
 export const useSettingStore = defineStore("pure-setting", {
-  state: (): setType => ({
+  state: (): SetType => ({
     title: getConfig().Title,
     fixedHeader: getConfig().FixedHeader,
     hiddenSideBar: getConfig().HiddenSideBar
@@ -19,13 +19,13 @@ export const useSettingStore = defineStore("pure-setting", {
     }
   },
   actions: {
-    CHANGE_SETTING({ key, value }) {
+    updateSetting({ key, value }) {
       if (Reflect.has(this, key)) {
         this[key] = value;
       }
     },
     changeSetting(data) {
-      this.CHANGE_SETTING(data);
+      this.updateSetting(data);
     }
   }
 });

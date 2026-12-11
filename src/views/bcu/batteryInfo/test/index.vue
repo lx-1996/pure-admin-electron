@@ -3,9 +3,9 @@
     <el-row :gutter="2" class="card-row">
       <re-col v-for="(item, index) in dataSelectedIp" :key="index" :value="3">
         <div class="metric">
-          <div class="metric__name">{{ item.data_name }}</div>
+          <div class="metric__name">{{ item.dataName }}</div>
           <div class="metric__num">
-            {{ item.data_parsed_withIndex }}
+            {{ item.dataParsedWithIndex }}
           </div>
         </div>
       </re-col>

@@ -1,6 +1,6 @@
 ﻿import Cell from "./cell/index.vue";
-// import System_summary from "./system_summary/index.vue";
-import Cluster_summary from "./cluster_summary/index.vue";
+// import systemSummary from "./system_summary/index.vue";
+import clusterSummary from "./cluster_summary/index.vue";
 import test from "./test/index.vue";
 export const list = [
   {
@@ -9,14 +9,14 @@ export const list = [
     component: Cell
   },
   // {
-  //   key: "system_summary",
+  //   key: "systemSummary",
   //   title: "系统汇总",
-  //   component: System_summary
+  //   component: systemSummary
   // },
   {
-    key: "cluster_summary",
+    key: "clusterSummary",
     title: "簇端汇总",
-    component: Cluster_summary
+    component: clusterSummary
   },
   {
     key: "test",

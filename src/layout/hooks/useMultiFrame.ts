@@ -1,8 +1,8 @@
 const MAP = new Map();
 
 export const useMultiFrame = () => {
-  function setMap(path, Comp) {
-    MAP.set(path, Comp);
+  function setMap(path, comp) {
+    MAP.set(path, comp);
   }
 
   function getMap(path?) {

@@ -2,9 +2,9 @@ import { ref } from "vue";
 import { getConfig } from "@/config";
 import { useLayout } from "./useLayout";
 import { removeToken } from "@/utils/auth";
-import { routerArrays } from "@/layout/types";
+import { ROUTER_ARRAYS } from "@/layout/types";
 import { router, resetRouter } from "@/router";
-import type { themeColorsType } from "../types";
+import type { ThemeColorsType } from "../types";
 import { useAppStoreHook } from "@/store/modules/app";
 import { useEpThemeStoreHook } from "@/store/modules/epTheme";
 import { useMultiTagsStoreHook } from "@/store/modules/multiTags";
@@ -12,7 +12,7 @@ import { darken, lighten, useGlobal, storageLocal } from "@pureadmin/utils";
 
 export function useDataThemeChange() {
   const { layoutTheme, layout } = useLayout();
-  const themeColors = ref<Array<themeColorsType>>([
+  const themeColors = ref<Array<ThemeColorsType>>([
     /* 亮白色 */
     { color: "#ffffff", themeColor: "light" },
     /* 道奇蓝 */
@@ -119,7 +119,7 @@ export function useDataThemeChange() {
     toggleClass(Grey, "html-grey", document.querySelector("html"));
     toggleClass(Weak, "html-weakness", document.querySelector("html"));
     router.push("/login");
-    useMultiTagsStoreHook().handleTags("equal", [...routerArrays]);
+    useMultiTagsStoreHook().handleTags("equal", [...ROUTER_ARRAYS]);
     resetRouter();
   }
 

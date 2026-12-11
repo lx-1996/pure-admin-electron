@@ -7,7 +7,7 @@ import {
   type CSSProperties,
   getCurrentInstance
 } from "vue";
-import type { tagsViewsType } from "../types";
+import type { TagsViewsType } from "../types";
 import { useRoute, useRouter } from "vue-router";
 import { responsiveStorageNameSpace } from "@/config";
 import { useSettingStoreHook } from "@/store/modules/settings";
@@ -60,7 +60,7 @@ export function useTags() {
     return useMultiTagsStoreHook().multiTags;
   });
 
-  const tagsViews = reactive<Array<tagsViewsType>>([
+  const tagsViews = reactive<Array<TagsViewsType>>([
     {
       icon: RefreshRight,
       text: "重新加载",

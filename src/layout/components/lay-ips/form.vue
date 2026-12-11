@@ -23,6 +23,7 @@ export interface FormProps {
     responseTimeout: number;
     maxRetry: number;
     heartBeatInterval: number;
+    readInterval: number;
   };
 }
 const bcuConnectStore = useBcuConnectStoreHook();
@@ -84,7 +85,8 @@ async function connectAllInputIps(formEl: FormInstance | undefined) {
       connectTimeout,
       responseTimeout,
       maxRetry,
-      heartBeatInterval
+      heartBeatInterval,
+      readInterval
     } = newFormIp.value;
     // 起始 ip 在渲染进程展开成列表，payload 结构与 connectAll 保持一致（数组 + host 字段）
     const parts = ipStart.split(".");
@@ -103,7 +105,8 @@ async function connectAllInputIps(formEl: FormInstance | undefined) {
       connectTimeout,
       responseTimeout,
       maxRetry,
-      heartBeatInterval
+      heartBeatInterval,
+      readInterval
     }));
     for (const item of payload) {
       if (bcuConnectStore.serversHostArray.includes(item.host)) {
@@ -157,7 +160,8 @@ async function connectAllIps() {
       connectTimeout: item.connectTimeout,
       responseTimeout: item.responseTimeout,
       maxRetry: item.maxRetry,
-      heartBeatInterval: item.heartBeatInterval
+      heartBeatInterval: item.heartBeatInterval,
+      readInterval: item.readInterval
     }));
     const req: ConnectAllReq = {
       payload,
@@ -313,6 +317,13 @@ const adaptiveConfig: AdaptiveConfig = {
           v-model.number="newFormIp.heartBeatInterval"
           clearable
           placeholder="心跳间隔"
+        />
+      </el-form-item>
+      <el-form-item prop="readInterval" label="读取周期 (ms)">
+        <el-input
+          v-model.number="newFormIp.readInterval"
+          clearable
+          placeholder="读取周期"
         />
       </el-form-item>
       <!-- 该行没有 label，label-width 置 0 让按钮占满抽屉宽度 -->
